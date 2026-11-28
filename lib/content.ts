@@ -230,7 +230,7 @@ export const games: Game[] = [
     category: "Palabras",
     difficulty: "Inicial",
     suggestedAge: "6–12 años",
-    maxPoints: 360,
+    maxPoints: 400,
     xp: 90,
     playMinutes: 8,
     coverTheme: "sky",
