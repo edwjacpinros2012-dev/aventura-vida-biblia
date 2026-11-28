@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "prisma generate",
+    "prebuild": "prisma generate && tsx scripts/verify-offline-pack.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
