@@ -15,9 +15,10 @@ function shuffled(size: number) { const board = createBoard(size); let blank = b
 
 export function PuzzleGame() {
   const { result, finish, resetCompletion } = useGameCompletion("puzzle-bible");
-  const [size, setSize] = useState(3); const [board, setBoard] = useState<Tile[]>(() => shuffled(3)); const [moves, setMoves] = useState(0); const [timerOn, setTimerOn] = useState(false); const [seconds, setSeconds] = useState(0);
+  const [size, setSize] = useState(3); const [board, setBoard] = useState<Tile[]>(() => shuffled(3)); const [moves, setMoves] = useState(0); const [timerOn, setTimerOn] = useState(false); const [seconds, setSeconds] = useState(0); const [pageVisible, setPageVisible] = useState(true);
   const score = Math.max(120, size * size * 45 - moves * 3 - Math.floor(seconds / 5));
-  useEffect(() => { if (!timerOn || result) return; const interval = window.setInterval(() => setSeconds((value) => value + 1), 1000); return () => window.clearInterval(interval); }, [result, timerOn]);
+  useEffect(() => { if (!timerOn || !pageVisible || result) return; const interval = window.setInterval(() => setSeconds((value) => value + 1), 1000); return () => window.clearInterval(interval); }, [pageVisible, result, timerOn]);
+  useEffect(() => { const updateVisibility = () => setPageVisible(document.visibilityState === "visible"); updateVisibility(); document.addEventListener("visibilitychange", updateVisibility); return () => document.removeEventListener("visibilitychange", updateVisibility); }, []);
   const reset = (nextSize = size) => { setSize(nextSize); setBoard(shuffled(nextSize)); setMoves(0); setSeconds(0); resetCompletion(); };
   const move = (position: number) => { if (result) return; const blank = board.indexOf(null); if (!neighbors(blank, size).includes(position)) return; const next = [...board]; [next[position], next[blank]] = [next[blank], next[position]]; const nextMoves = moves + 1; setBoard(next); setMoves(nextMoves); if (solved(next)) finish({ points: Math.max(120, size * size * 45 - nextMoves * 3 - Math.floor(seconds / 5)), xp: size === 3 ? 110 : 140 }); };
   const formattedTime = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
