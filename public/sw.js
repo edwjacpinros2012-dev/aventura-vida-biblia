@@ -13,7 +13,7 @@ async function cacheRoute(cache, path) {
   ];
   const assetPaths = [...new Set(referencedAssets
     .map((value) => { try { return new URL(value, self.location.origin); } catch { return null; } })
-    .filter((url) => url && url.origin === self.location.origin && /\.(?:js|css|png|jpe?g|webp|avif|gif|svg|woff2?|mp3|m4a|wav|ogg|mp4|webm|glb|gltf|bin|ktx2|basis)(?:\?|$)/i.test(url.pathname))
+    .filter((url) => url && url.origin === self.location.origin && (url.pathname.startsWith("/_next/") || /\.(?:js|css|png|jpe?g|webp|avif|gif|svg|woff2?|mp3|m4a|wav|ogg|mp4|webm|glb|gltf|bin|ktx2|basis)(?:\?|$)/i.test(url.pathname)))
     .map((url) => url.href))];
   const assetResults = await Promise.allSettled(assetPaths.map(async (asset) => {
     const assetResponse = await fetch(asset, { cache: "no-store" });
