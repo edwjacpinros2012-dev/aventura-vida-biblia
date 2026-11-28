@@ -5,7 +5,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 const lights=[[-6,-5],[7,-8],[3,8],[-9,6]] as const;
-type PlayerNode = { position: { x:number; y:number; z:number }; rotation: { y:number } };
+type PlayerNode = { position: { x:number; y:number; z:number }; rotation: { x:number; y:number; z:number } };
 type OrbNode = { rotation: { y:number } };
 type JumpState = { requested:boolean; velocity:number; grounded:boolean };
 

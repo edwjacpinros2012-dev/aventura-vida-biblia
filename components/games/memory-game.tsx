@@ -9,9 +9,9 @@ const pairItems = [
 ];
 type Card = { id: string; pair: string; icon: string; label: string };
 
-function makeDeck(pairCount: number): Card[] {
+function shuffle<T>(items: T[]): T[] {\n  const deck = [...items];\n  for (let index = deck.length - 1; index > 0; index -= 1) {\n    const swap = Math.floor(Math.random() * (index + 1));\n    [deck[index], deck[swap]] = [deck[swap], deck[index]];\n  }\n  return deck;\n}\n\nfunction makeDeck(pairCount: number): Card[] {
   const cards = pairItems.slice(0, pairCount).flatMap((item) => [{ ...item, pair: item.id, id: `${item.id}-a` }, { ...item, pair: item.id, id: `${item.id}-b` }]);
-  return [...cards].sort(() => Math.random() - 0.5);
+  return shuffle(cards);
 }
 
 export function MemoryGame() {
