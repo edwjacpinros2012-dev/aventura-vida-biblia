@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-type PackResult = { type: "OFFLINE_PACK_RESULT"; ok: boolean; cached: number; total: number; failed: string[] };
+type PackResult = { type: "OFFLINE_PACK_RESULT"; ok: boolean; cached: number; total: number; failed: string[]; details?: Array<{ path: string; reason: string }> };
 
 export function OfflineDownloadButton() {
   const [state, setState] = useState<"idle" | "downloading" | "ready" | "partial" | "error">("idle");
@@ -20,14 +20,14 @@ export function OfflineDownloadButton() {
       return;
     }
     setState("downloading");
-    setDetail("Preparando el catálogo y las 16 rutas de juego con sus archivos de aplicación…");
+    setDetail("Preparando catálogo, mundo 3D, juegos y recursos necesarios para usarlos sin conexión…");
     try {
       const registration = await navigator.serviceWorker.ready;
       const worker = navigator.serviceWorker.controller ?? registration.active;
       if (!worker) throw new Error("El modo instalable todavía se está preparando. Recarga la página e inténtalo de nuevo.");
       const channel = new MessageChannel();
       const result = await new Promise<PackResult>((resolve, reject) => {
-        const timeout = window.setTimeout(() => reject(new Error("La descarga está tardando demasiado. Inténtalo otra vez.")), 30000);
+        const timeout = window.setTimeout(() => reject(new Error("La descarga está tardando demasiado. Inténtalo otra vez.")), 120000);
         channel.port1.onmessage = (event: MessageEvent<PackResult>) => {
           window.clearTimeout(timeout);
           resolve(event.data);
@@ -37,7 +37,7 @@ export function OfflineDownloadButton() {
       setState(result.ok ? "ready" : "partial");
       setDetail(result.ok
         ? `¡Listo! ${result.cached} secciones principales quedaron preparadas en este dispositivo.`
-        : `Se prepararon ${result.cached} de ${result.total} secciones. Mantén Internet para completar las que falten.`);
+        : `Se prepararon ${result.cached} de ${result.total} secciones. Fallos: ${(result.failed ?? []).slice(0, 4).join(", ") || "revisa la conexión"}. Mantén Internet para completar las que falten.`);
     } catch (error) {
       setState("error");
       setDetail(error instanceof Error ? error.message : "No se pudo preparar el modo sin conexión.");
