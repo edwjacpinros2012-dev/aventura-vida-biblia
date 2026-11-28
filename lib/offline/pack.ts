@@ -1,6 +1,6 @@
 type OfflineGameEntry = {
   slug: string;
-  isPlayable: boolean;
+  isPlayable?: boolean;
 };
 
 /** Rutas públicas para preparar cada juego publicado y el mundo 3D. */
