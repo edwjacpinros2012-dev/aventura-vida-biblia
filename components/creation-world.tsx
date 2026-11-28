@@ -26,11 +26,11 @@ function House({p,color}:{p:[number,number,number];color:string}) {
 
 function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;jump:React.MutableRefObject<JumpState>;onNear:(v:boolean)=>void;player:React.RefObject<PlayerNode | null>}) {
   const root=player;
-  const body=useRef<THREE.Group|null>(null);
-  const leftArm=useRef<THREE.Group|null>(null);
-  const rightArm=useRef<THREE.Group|null>(null);
-  const leftLeg=useRef<THREE.Group|null>(null);
-  const rightLeg=useRef<THREE.Group|null>(null);
+  const body=useRef<any>(null);
+  const leftArm=useRef<any>(null);
+  const rightArm=useRef<any>(null);
+  const leftLeg=useRef<any>(null);
+  const rightLeg=useRef<any>(null);
   const {camera}=useThree();
   const near=useRef(false);
 
