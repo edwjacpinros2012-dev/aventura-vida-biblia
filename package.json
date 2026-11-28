@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "prisma generate && tsx scripts/verify-offline-pack.ts && tsx scripts/verify-creation-world.ts",
+    "prebuild": "prisma generate && tsx scripts/verify-offline-pack.ts && tsx scripts/verify-creation-world.ts && tsx scripts/verify-game-modules.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

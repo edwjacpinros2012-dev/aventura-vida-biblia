@@ -32,6 +32,7 @@ export function useGameCompletion(gameId: string) {
   const { completeGame, confirmAuthenticatedGame, identity, saveGameProgress, startAuthenticatedGame } = usePlayerProgress();
   const [result, setResult] = useState<RewardResult | null>(null);
   const session = useRef<Promise<string | null> | null>(null);
+  const resultRef = useRef<RewardResult | null>(null);
 
   const ensureSession = useCallback(() => {
     if (!identity.authenticated) return Promise.resolve(null);
@@ -43,9 +44,10 @@ export function useGameCompletion(gameId: string) {
     void ensureSession().catch(() => undefined);
   }, [ensureSession]);
 
-  const finish = (reward: Omit<GameReward, "gameId">) => {
-    if (result) return result;
+  const finish = useCallback((reward: Omit<GameReward, "gameId">) => {
+    if (resultRef.current) return resultRef.current;
     const next = completeGame({ gameId, ...reward });
+    resultRef.current = next;
     setResult(next);
     saveGameProgress(gameId, { completedAt: new Date().toISOString(), lastReward: reward });
     // El cliente puede terminar la experiencia visual, pero el resultado de
@@ -56,8 +58,12 @@ export function useGameCompletion(gameId: string) {
         .catch(() => undefined);
     }
     return next;
-  };
-  const resetCompletion = () => { session.current = null; setResult(null); };
+  }, [completeGame, confirmAuthenticatedGame, ensureSession, gameId, identity.authenticated, saveGameProgress]);
+  const resetCompletion = useCallback(() => {
+    session.current = null;
+    resultRef.current = null;
+    setResult(null);
+  }, []);
   return { result, finish, saveGameProgress, resetCompletion };
 }
 
