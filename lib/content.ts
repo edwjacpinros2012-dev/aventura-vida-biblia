@@ -340,6 +340,26 @@ export const games: Game[] = [
     lesson: "Cada parte es importante cuando trabajamos juntos para un buen propósito.",
     objectives: ["Elige dificultad", "Ordena las piezas", "Completa la escena"],
   },
+  {
+    id: "block-fall-endless",
+    slug: "bloques-sin-fin",
+    name: "Bloques sin fin",
+    tagline: "Ordena las piezas y supera tu propio récord",
+    description: "Un rompecabezas arcade de bloques que caen, con partidas interminables y dificultad progresiva.",
+    longDescription: "Gira, mueve y coloca piezas para completar filas. Cada fila despejada suma puntos; el ritmo aumenta poco a poco para que siempre tengas un nuevo reto. Puedes jugar con teclado o con controles táctiles.",
+    category: "Arcade",
+    difficulty: "Explorador",
+    suggestedAge: "6–13 años",
+    maxPoints: 5000,
+    xp: 180,
+    playMinutes: 10,
+    coverTheme: "night",
+    isNew: true,
+    isPlayable: true,
+    gameKey: "block-fall-endless",
+    lesson: "La paciencia y la planificación ayudan a resolver retos paso a paso.",
+    objectives: ["Mueve y gira las piezas", "Completa filas para sumar puntos", "Supera tu mejor puntuación"],
+  },
 ];
 
 export const adventures: Adventure[] = [
