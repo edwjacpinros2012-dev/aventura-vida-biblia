@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "prisma generate",
+    "prebuild": "prisma generate && tsx scripts/verify-offline-pack.ts && tsx scripts/verify-creation-world.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -19,7 +19,9 @@
     "admin:bootstrap": "tsx scripts/bootstrap-admin.ts",
     "content:verify": "tsx scripts/verify-content-automation.ts",
     "brain:verify": "tsx scripts/verify-central-brain.ts",
-    "brain:live": "tsx scripts/verify-openai-central-brain.ts"
+    "brain:live": "tsx scripts/verify-openai-central-brain.ts",
+    "offline:verify": "tsx scripts/verify-offline-pack.ts",
+    "world:verify": "tsx scripts/verify-creation-world.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
