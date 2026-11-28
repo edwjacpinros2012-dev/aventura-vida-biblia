@@ -42,8 +42,8 @@ assert.match(blocksSource, /visibilitychange/, "Bloques sin fin debe pausar al o
 assert.match(blocksSource, /aria-pressed=\{paused\}/, "Bloques sin fin debe ofrecer pausa explícita");
 assert.match(puzzleSource, /visibilitychange/, "El rompecabezas debe detectar cuándo se oculta la pestaña");
 assert.match(puzzleSource, /!pageVisible/, "El temporizador del rompecabezas debe detenerse en segundo plano");
-assert.match(vowelsSource, /speechSynthesis\\.cancel/, "Vocales debe cancelar audio al desmontarse");
-assert.match(abcSource, /speechSynthesis\\.cancel/, "ABC debe cancelar audio al desmontarse");
+assert.ok(vowelsSource.includes("speechSynthesis.cancel"), "Vocales debe cancelar audio al desmontarse");
+assert.ok(abcSource.includes("speechSynthesis.cancel"), "ABC debe cancelar audio al desmontarse");
 assert.match(mazeSource, /onPointerCancel/, "El laberinto debe limpiar gestos táctiles cancelados");
 assert.match(mazeSource, /touch-none/, "Los controles del laberinto deben impedir el scroll accidental");
 assert.match(worldSource, /Math\.min\(dt,0\.05\)/, "El delta 3D debe limitarse tras una suspensión de pestaña");
