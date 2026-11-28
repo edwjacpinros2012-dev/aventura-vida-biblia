@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CharacterAvatar } from "@/components/character-avatar";
 import { VictoryPanel, useGameCompletion } from "@/components/games/game-shell";
 import { usePlayerProgress } from "@/components/player-progress-provider";
@@ -25,8 +25,11 @@ export function LightCollectorGame() {
   const [started, setStarted] = useState(false);
   const [variant, setVariant] = useState(0);
   const [position, setPosition] = useState<GridPoint>({ x: 0, y: 0 });
+  const positionRef = useRef<GridPoint>({ x: 0, y: 0 });
   const [found, setFound] = useState<string[]>([]);
+  const foundRef = useRef<string[]>([]);
   const [bells, setBells] = useState<string[]>([]);
+  const bellsRef = useRef<string[]>([]);
   const [message, setMessage] = useState("Mueve a Lumo por el valle.");
   const layout = lightLayouts[variant % lightLayouts.length];
   const lights = useMemo(() => new Set(layout.lights.map(pointKey)), [layout]);
@@ -36,26 +39,40 @@ export function LightCollectorGame() {
 
   const move = useCallback((xDelta: number, yDelta: number) => {
     if (!started || result) return;
-    setPosition((current) => {
-      const next = { x: Math.max(0, Math.min(5, current.x + xDelta)), y: Math.max(0, Math.min(3, current.y + yDelta)) };
-      const key = pointKey(next);
-      if (clouds.has(key)) { setMessage("Una nube traviesa bloquea ese paso. Busca otra ruta."); return current; }
-      if (lights.has(key) && !found.includes(key)) { setFound((items) => [...items, key]); setMessage("¡Encontraste 3 destellos de luz!"); }
-      return next;
-    });
-  }, [clouds, found, lights, result, started]);
+    const next = {
+      x: Math.max(0, Math.min(5, positionRef.current.x + xDelta)),
+      y: Math.max(0, Math.min(3, positionRef.current.y + yDelta)),
+    };
+    const key = pointKey(next);
+    if (clouds.has(key)) { setMessage("Una nube traviesa bloquea ese paso. Busca otra ruta."); return; }
+    positionRef.current = next;
+    setPosition(next);
+    if (lights.has(key) && !foundRef.current.includes(key)) {
+      const nextFound = [...foundRef.current, key];
+      foundRef.current = nextFound;
+      setFound(nextFound);
+      setMessage("¡Encontraste 3 destellos de luz!");
+    }
+  }, [clouds, lights, result, started]);
 
   const interact = useCallback(() => {
     if (!started || result) return;
-    const key = pointKey(position);
-    if (bellKeys.has(key) && !bells.includes(key)) { setBells((items) => [...items, key]); setMessage("¡Campana activada! El viento aparta la niebla."); return; }
-    if (position.x === 5 && position.y === 3) {
-      if (found.length * 3 < lightTotal || bells.length < 2) { setMessage("El faro necesita todos los destellos y las 2 campanas activas."); return; }
-      finish({ points: 420 + bells.length * 40, xp: 160 });
+    const currentPosition = positionRef.current;
+    const key = pointKey(currentPosition);
+    if (bellKeys.has(key) && !bellsRef.current.includes(key)) {
+      const nextBells = [...bellsRef.current, key];
+      bellsRef.current = nextBells;
+      setBells(nextBells);
+      setMessage("¡Campana activada! El viento aparta la niebla.");
+      return;
+    }
+    if (currentPosition.x === 5 && currentPosition.y === 3) {
+      if (foundRef.current.length * 3 < lightTotal || bellsRef.current.length < 2) { setMessage("El faro necesita todos los destellos y las 2 campanas activas."); return; }
+      finish({ points: 420 + bellsRef.current.length * 40, xp: 160 });
       return;
     }
     setMessage("Aquí no hay nada que activar. Busca una campana o el faro.");
-  }, [bellKeys, bells, finish, found.length, lightTotal, position, result, started]);
+  }, [bellKeys, finish, lightTotal, result, started]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -69,8 +86,8 @@ export function LightCollectorGame() {
     return () => window.removeEventListener("keydown", onKey);
   }, [interact, move]);
 
-  const reset = () => { setStarted(false); setVariant((value) => value + 1); setPosition({ x: 0, y: 0 }); setFound([]); setBells([]); setMessage("Mueve a Lumo por el valle."); resetCompletion(); };
-  if (!started) return <StartCard icon="✦" title="Recolector de luz" instructions={["Usa A, D, W, S o las flechas para mover a Lumo.", "Cada destello vale 3 luces: reúne las 30.", "Llega a una campana o al faro y pulsa E o el botón Activar."]} onStart={() => setStarted(true)} />;
+  const reset = () => { setStarted(false); setVariant((value) => value + 1); positionRef.current = { x: 0, y: 0 }; foundRef.current = []; bellsRef.current = []; setPosition({ x: 0, y: 0 }); setFound([]); setBells([]); setMessage("Mueve a Lumo por el valle."); resetCompletion(); };
+  if (!started) return <StartCard icon="✦" title="Recolector de luz" instructions={["Usa A, D, W, S o las flechas para mover a Lumo.", "Cada destello vale 3 luces: reúne las 30.", "Llega a una campana o al faro y pulsa E o el botón Activar."]} onStart={() => { setStarted(true); const startKey = pointKey(positionRef.current); if (lights.has(startKey)) { foundRef.current = [startKey]; setFound([startKey]); } }} />;
   if (result) return <VictoryPanel title="¡El faro volvió a brillar!" description="Lumo reunió los destellos, activó las campanas y guio al valle con su luz." result={result} points={420 + bells.length * 40} xp={160} onPlayAgain={reset} />;
   return <section className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="rounded-[1.7rem] bg-white p-4 shadow-card sm:p-6"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.16em] text-violet">Guía a Lumo</p><p className="mt-1 text-sm font-bold text-ink/65">{message}</p></div><span className="rounded-xl bg-sun/35 px-3 py-2 text-sm font-black text-ink">✦ {found.length * 3}/{lightTotal}</span></div><div className="mx-auto mt-6 grid max-w-xl grid-cols-6 gap-2 rounded-[1.5rem] bg-[linear-gradient(180deg,#aeeaff,#d8f7dc)] p-3">{Array.from({ length: 24 }, (_, index) => { const point = { x: index % 6, y: Math.floor(index / 6) }; const key = pointKey(point); const isLumo = position.x === point.x && position.y === point.y; const isFaro = point.x === 5 && point.y === 3; return <div key={key} className="relative grid aspect-square place-items-center rounded-xl bg-white/70 text-xl shadow-sm">{clouds.has(key) && "☁"}{lights.has(key) && !found.includes(key) && "✦"}{bellKeys.has(key) && <span className={bells.includes(key) ? "text-leaf" : ""}>🔔</span>}{isFaro && "🏮"}{isLumo && <CharacterAvatar avatarKey={identity.avatarKey} fallback="L" alt={`Personaje de ${identity.nickname}`} imageSizes="32px" variant="full" className="absolute grid h-8 w-8 place-items-center rounded-full bg-coral text-sm shadow-card" />}</div>; })}</div><div className="mt-5 grid grid-cols-3 gap-2 sm:hidden"><span /><button type="button" onClick={() => move(0, -1)} className="rounded-xl bg-sky py-3 font-black">↑</button><span /><button type="button" onClick={() => move(-1, 0)} className="rounded-xl bg-sky py-3 font-black">←</button><button type="button" onClick={interact} className="rounded-xl bg-violet py-3 text-sm font-black text-white">ACTIVAR</button><button type="button" onClick={() => move(1, 0)} className="rounded-xl bg-sky py-3 font-black">→</button><span /><button type="button" onClick={() => move(0, 1)} className="rounded-xl bg-sky py-3 font-black">↓</button></div></div><aside className="rounded-[1.7rem] bg-[#fff5cf] p-5 shadow-card"><p className="text-xs font-black uppercase tracking-[.16em] text-[#a66d00]">Objetivo</p><p className="mt-3 text-sm font-bold leading-6 text-ink">Recoge 30 destellos, activa 2 campanas y usa el faro de la esquina inferior derecha.</p><p className="mt-5 rounded-xl bg-white p-3 text-sm font-bold text-ink">Campanas: {bells.length}/2</p><p className="mt-3 text-xs font-semibold text-ink/60">PC: flechas o WASD · E/Espacio para activar.</p></aside></section>;
 }
@@ -81,12 +98,20 @@ export function GardenHelpersGame() {
   const { result, finish, resetCompletion } = useGameCompletion("garden-helpers");
   const [started, setStarted] = useState(false); const [variant, setVariant] = useState(0); const [step, setStep] = useState(0); const [message, setMessage] = useState("El jardín espera una mano amiga.");
   const tasks = gardenVariants[variant % gardenVariants.length];
+  const choices = useMemo(() => {
+    const items = [...new Set([...tasks, "Descansar", "Esconder herramientas"])];
+    for (let index = items.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [items[index], items[swap]] = [items[swap], items[index]];
+    }
+    return items;
+  }, [tasks]);
   const choose = (task: string) => { if (task !== tasks[step]) { setMessage("Ese gesto puede ayudar después. Mira cuál es la necesidad de ahora."); return; } if (step + 1 === tasks.length) finish({ points: 280, xp: 90 }); else { setStep((value) => value + 1); setMessage("¡Muy bien! El jardín se ve más alegre."); } };
   const reset = () => { setStarted(false); setVariant((value) => value + 1); setStep(0); setMessage("El jardín espera una mano amiga."); resetCompletion(); };
   if (!started) return <StartCard icon="🌱" title="Guardianes del jardín" instructions={["Lee qué necesita el jardín en cada momento.", "Elige la acción amable que corresponde.", "Completa tres gestos de cuidado para recibir tu recompensa."]} onStart={() => setStarted(true)} />;
   if (result) return <VictoryPanel title="¡El jardín floreció!" description="Tus decisiones de servicio hicieron crecer un lugar bonito para todos." result={result} points={280} xp={90} onPlayAgain={reset} />;
   const current = tasks[step];
-  return <section className="mx-auto mt-6 max-w-3xl rounded-[1.7rem] bg-white p-6 shadow-card"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.16em] text-leaf">Paso {step + 1} de {tasks.length}</p><h2 className="mt-2 font-display text-3xl font-black text-ink">El jardín necesita: {current}</h2></div><span className="text-5xl">{step === 0 ? "🌱" : step === 1 ? "💧" : "🌻"}</span></div><p className="mt-4 rounded-xl bg-sky p-3 text-sm font-bold text-ink/70">{message}</p><div className="mt-6 grid gap-3 sm:grid-cols-3">{[...new Set([...tasks, "Descansar", "Esconder herramientas"])].sort(() => Math.random() - 0.5).map((task) => <button key={task} type="button" onClick={() => choose(task)} className="rounded-2xl bg-[#e9fbf5] p-4 text-sm font-extrabold text-ink hover:bg-leaf hover:text-white">{task}</button>)}</div><div className="mt-6 h-3 overflow-hidden rounded-full bg-sky"><div className="h-full bg-leaf transition-all" style={{ width: `${(step / tasks.length) * 100}%` }} /></div></section>;
+  return <section className="mx-auto mt-6 max-w-3xl rounded-[1.7rem] bg-white p-6 shadow-card"><div className="flex items-center justify-between gap-3"><div><p className="text-xs font-black uppercase tracking-[.16em] text-leaf">Paso {step + 1} de {tasks.length}</p><h2 className="mt-2 font-display text-3xl font-black text-ink">El jardín necesita: {current}</h2></div><span className="text-5xl">{step === 0 ? "🌱" : step === 1 ? "💧" : "🌻"}</span></div><p className="mt-4 rounded-xl bg-sky p-3 text-sm font-bold text-ink/70">{message}</p><div className="mt-6 grid gap-3 sm:grid-cols-3">{choices.map((task) => <button key={task} type="button" onClick={() => choose(task)} className="rounded-2xl bg-[#e9fbf5] p-4 text-sm font-extrabold text-ink hover:bg-leaf hover:text-white">{task}</button>)}</div><div className="mt-6 h-3 overflow-hidden rounded-full bg-sky"><div className="h-full bg-leaf transition-all" style={{ width: `${(step / tasks.length) * 100}%` }} /></div></section>;
 }
 
 const riverStories = [[{ text: "Ves una mochila olvidada junto al río.", options: ["Llevarla al campamento", "Esconderla"], answer: 0 }, { text: "El puente tiene ramas sueltas.", options: ["Avisar al equipo", "Correr sin mirar"], answer: 0 }, { text: "Llegan provisiones para compartir.", options: ["Repartirlas con cuidado", "Guardarlas solo"], answer: 0 }], [{ text: "Un niño no encuentra el sendero.", options: ["Mostrarle el mapa", "Reírse"], answer: 0 }, { text: "El bote necesita remos.", options: ["Buscar y colaborar", "Esperar sin decir nada"], answer: 0 }, { text: "Una familia pide agua.", options: ["Compartir la cantimplora", "Dar la espalda"], answer: 0 }]];

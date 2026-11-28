@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { games } from "@/lib/content";
 import { internalGameRegistry } from "@/lib/games/registry";
-import { WORD_SEARCH_BOARDS, WORD_SEARCH_LEVELS, wordExists } from "@/lib/games/word-search-data";
+import { isStraightSelection, WORD_SEARCH_BOARDS, WORD_SEARCH_LEVELS, wordExists } from "@/lib/games/word-search-data";
 
 const playable = games.filter((game) => game.isPlayable);
 assert.equal(playable.length, 17, "El catálogo debe conservar los 17 juegos jugables.");
 
 const playerSource = readFileSync("components/games/game-player.tsx", "utf8");
 const seedSource = readFileSync("prisma/seed.ts", "utf8");
+const adventureSource = readFileSync("components/games/catalog-adventure-games.tsx", "utf8");
+const heroesSource = readFileSync("components/games/little-big-heroes-game.tsx", "utf8");
 for (const game of playable) {
   assert.ok(game.gameKey, `Falta gameKey en ${game.slug}`);
   assert.ok(internalGameRegistry[game.gameKey], `Falta registro interno para ${game.gameKey}`);
@@ -16,6 +18,14 @@ for (const game of playable) {
   assert.ok(seedSource.includes(`slug: "${game.slug}"`), `Falta el juego ${game.slug} en el seed de Prisma`);
   assert.ok(seedSource.includes(`moduleKey: "${game.gameKey}"`), `Falta el módulo ${game.gameKey} en el seed de Prisma`);
 }
+
+assert.ok(isStraightSelection([0, 1, 2]), "Debe aceptar una línea horizontal");
+assert.ok(isStraightSelection([0, 11, 22]), "Debe aceptar una línea diagonal");
+assert.equal(isStraightSelection([0, 1, 12]), false, "Debe rechazar un giro");
+assert.equal(isStraightSelection([0, 2]), false, "Debe rechazar saltos de celdas");
+assert.equal(isStraightSelection([0, 0]), false, "Debe rechazar celdas repetidas");
+assert.doesNotMatch(adventureSource, /setPosition\(\(current\)\s*=>/, "Recolector de luz no debe ejecutar efectos dentro de un actualizador");
+assert.doesNotMatch(heroesSource, /onClick=\{finishRun\}[^>]*>TERMINAR/, "Little Big Heroes no debe permitir reclamar una recompensa al abandonar la carrera");
 
 for (const [boardIndex, board] of WORD_SEARCH_BOARDS.entries()) {
   assert.equal(board.length, 10, `El tablero ${boardIndex + 1} debe tener 10 filas`);

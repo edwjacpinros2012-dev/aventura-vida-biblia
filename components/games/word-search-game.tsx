@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { VictoryPanel, useGameCompletion } from "@/components/games/game-shell";
-import { WORD_SEARCH_BOARDS, WORD_SEARCH_LEVELS } from "@/lib/games/word-search-data";
+import { isStraightSelection, WORD_SEARCH_BOARDS, WORD_SEARCH_LEVELS } from "@/lib/games/word-search-data";
 
 export function WordSearchGame() {
   const { result, finish, resetCompletion } = useGameCompletion("word-search-bible");
@@ -30,6 +30,11 @@ export function WordSearchGame() {
   const chooseLetter = (index: number) => {
     if (result || (timerOn && seconds === 0) || selected.includes(index)) return;
     const candidate = [...selected, index];
+    if (!isStraightSelection(candidate)) {
+      setSelected([]);
+      setMessage("Sigue letras vecinas en una sola línea recta para formar la palabra.");
+      return;
+    }
     const text = candidate.map((item) => letters[item]).join("");
     const reverse = text.split("").reverse().join("");
     const matched = targetWords.find((word) => word === text || word === reverse);
