@@ -1,4 +1,4 @@
-const CACHE = "aventura-vida-shell-v6";
+const CACHE = "aventura-vida-shell-v7";
 const SHELL = ["/","/juegos","/mision","/offline","/aventuras","/juegos/little-big-heroes-run-hero-run","/juegos/little-big-heroes-run-hero-run/jugar","/juegos/vocales-de-luz","/juegos/vocales-de-luz/jugar","/juegos/memoria-biblica","/juegos/memoria-biblica/jugar","/juegos/preguntas-de-aventura","/juegos/preguntas-de-aventura/jugar","/juegos/recolector-de-luz","/juegos/recolector-de-luz/jugar","/juegos/mundo-de-la-creacion","/juegos/mundo-de-la-creacion/jugar","/juegos/guardianes-del-jardin","/juegos/guardianes-del-jardin/jugar","/juegos/el-camino-del-rio","/juegos/el-camino-del-rio/jugar","/juegos/mapa-de-estrellas","/juegos/mapa-de-estrellas/jugar","/juegos/laberinto-biblico","/juegos/laberinto-biblico/jugar","/juegos/sopa-de-letras-biblica","/juegos/sopa-de-letras-biblica/jugar","/juegos/colorear-biblico","/juegos/colorear-biblico/jugar","/juegos/historias-biblicas-interactivas","/juegos/historias-biblicas-interactivas/jugar","/juegos/iq-biblico","/juegos/iq-biblico/jugar","/juegos/aprende-el-versiculo","/juegos/aprende-el-versiculo/jugar","/juegos/rompecabezas-biblico","/juegos/rompecabezas-biblico/jugar","/manifest.webmanifest","/icon","/icon-192","/icon-maskable"];
 const OFFLINE_PACK = [...SHELL, "/api/content/offline"];
 
@@ -13,7 +13,7 @@ async function cacheRoute(cache, path) {
   ];
   const assetPaths = referencedAssets
     .map((value) => new URL(value, self.location.origin))
-    .filter((url) => url.origin === self.location.origin && /\.(?:js|css|png|jpg|jpeg|webp|svg|woff2?|mp3|ogg|glb|gltf|bin)(?:\?|$)/i.test(url.pathname))
+    .filter((url) => url.origin === self.location.origin && /\.(?:js|css|png|jpe?g|webp|avif|gif|svg|woff2?|mp3|m4a|wav|ogg|mp4|webm|glb|gltf|bin|ktx2|basis)(?:\?|$)/i.test(url.pathname))
     .map((url) => url.href);
   await Promise.allSettled([...new Set(assetPaths)].map(async (asset) => {
     const assetResponse = await fetch(asset);
@@ -64,7 +64,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
   const isOfflineContent = url.pathname === "/api/content/offline";
-  const isStaticAsset = url.pathname.startsWith("/_next/") || /\.(?:png|jpg|jpeg|webp|svg|woff2?)$/i.test(url.pathname);
+  // Cachea también recursos multimedia/3D cargados dinámicamente por los juegos.
+  const isStaticAsset = url.pathname.startsWith("/_next/") || /\.(?:png|jpe?g|webp|avif|gif|svg|woff2?|mp3|m4a|wav|ogg|mp4|webm|glb|gltf|bin|ktx2|basis)$/i.test(url.pathname);
   const isNavigation = event.request.mode === "navigate";
   const isPrivateNavigation = ["/perfil", "/coleccion", "/pvp", "/multiplayer", "/admin"].some((path) => url.pathname === path || url.pathname.startsWith(`${path}/`));
   if (url.pathname.startsWith("/api/") && !isOfflineContent) return;
@@ -73,7 +74,8 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(fetch(event.request).then((response) => {
     if (response.ok && (isOfflineContent || isStaticAsset || isNavigation)) {
       const copy = response.clone();
-      void caches.open(CACHE).then((cache) => cache.put(url.pathname, copy));
+      // Mantiene query strings para no mezclar recursos versionados.
+      void caches.open(CACHE).then((cache) => cache.put(event.request, copy));
     }
     return response;
   }).catch(async () => {
