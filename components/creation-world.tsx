@@ -179,7 +179,7 @@ export function CreationWorld() {
   const setPad=(x:number,z:number)=>{pad.current=[x,z];};
   if(result)return <VictoryPanel title="¡Jardín de la creación completado!" description="Reuniste las cuatro luces y exploraste el valle. ¡Gracias por cuidar la creación!" result={result} points={400} xp={120} onPlayAgain={resetMission} actionLabel="Volver a explorar"/>;
   return <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#082632] shadow-2xl">
-    <div className="relative h-[min(72vh,680px)] min-h-[470px]">
+    <div className="av-landscape-stage relative h-[min(72vh,680px)] min-h-[470px]"><div className="av-rotate-hint pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2 items-center gap-2 rounded-full border border-white/50 bg-slate-950/80 px-3 py-2 text-center text-[11px] font-black text-white shadow-lg">↔ Gira el dispositivo para explorar el mundo 3D con más espacio</div>
       <Canvas shadows camera={{position:[0,7,19],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><Scene keys={keys} pad={pad} jump={jump} collected={collected} collect={collect} onNear={setNear}/></Suspense></Canvas>
       <div className="pointer-events-none absolute left-4 top-4 rounded-2xl border border-white/15 bg-[#06232dcc] p-3 text-white">
         <p className="text-[10px] font-black uppercase tracking-widest text-amber-200">Mundo 1 · Jardín de la creación</p><p className="text-sm font-bold">Reúne las luces del valle</p>
