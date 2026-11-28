@@ -197,7 +197,7 @@ export function CreationWorld() {
         </div>
         <button aria-label="Saltar" className="mb-1 h-14 rounded-full bg-amber-300 px-4 text-sm font-black text-[#25331e]" onPointerDown={()=>{jump.current.requested=true;}} onPointerCancel={()=>{jump.current.requested=false;}}>Saltar</button>
       </div>
-      {message&&<div role="status" className="absolute bottom-4 left-4 right-4 rounded-2xl border border-amber-200/40 bg-[#082b2bef] p-3 text-sm text-amber-50 sm:bottom-4">{message}<button onClick={()=>setMessage("")} className="ml-3 underline">Cerrar</button></div>}
+      {message&&<div role="status" className="absolute bottom-32 left-4 right-4 rounded-2xl border border-amber-200/40 bg-[#082b2bef] p-3 text-sm text-amber-50 sm:bottom-4">{message}<button onClick={()=>setMessage("")} className="ml-3 underline">Cerrar</button></div>}
     </div>
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#061e29] px-4 py-3 text-xs text-white/70"><span>Avatar 3D · teclado y controles táctiles · progreso local</span><button type="button" onClick={resetMission} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 font-bold text-white hover:bg-white/15">Reiniciar misión</button></div>
   </section>;
