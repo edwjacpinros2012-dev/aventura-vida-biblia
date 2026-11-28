@@ -32,6 +32,8 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
   const leftLeg=useRef<PlayerNode | null>(null);
   const rightLeg=useRef<PlayerNode | null>(null);
   const {camera}=useThree();
+  const moveVector=useRef(new THREE.Vector2());
+  const cameraTarget=useRef(new THREE.Vector3());
   const near=useRef(false);
 
   useFrame((state,dt)=>{
@@ -39,7 +41,7 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
     const k=keys.current;
     const z=(k.has("w")||k.has("arrowup")?1:0)-(k.has("s")||k.has("arrowdown")?1:0)+pad.current[1];
     const x=(k.has("d")||k.has("arrowright")?1:0)-(k.has("a")||k.has("arrowleft")?1:0)+pad.current[0];
-    const direction=new THREE.Vector2(x,z);
+    const direction=moveVector.current.set(x,z);
     const moving=direction.lengthSq()>.01;
     if(moving){
       direction.normalize();
@@ -62,7 +64,7 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
     if(rightArm.current)rightArm.current.rotation.x=-swing;
     if(leftLeg.current)leftLeg.current.rotation.x=-swing;
     if(rightLeg.current)rightLeg.current.rotation.x=swing;
-    camera.position.lerp(new THREE.Vector3(root.current.position.x,6.5+root.current.position.y,root.current.position.z+10),1-Math.pow(.001,dt));
+    camera.position.lerp(cameraTarget.current.set(root.current.position.x,6.5+root.current.position.y,root.current.position.z+10),1-Math.pow(.001,dt));
     camera.lookAt(root.current.position.x,1.1+root.current.position.y,root.current.position.z-1);
     const isNear=Math.hypot(root.current.position.x,root.current.position.z-1)<3.5;
     if(isNear!==near.current){near.current=isNear;onNear(isNear);}
@@ -87,9 +89,9 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
 function Scene({keys,pad,jump,collected,collect,onNear}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;jump:React.MutableRefObject<JumpState>;collected:number[];collect:(n:number)=>void;onNear:(v:boolean)=>void}) {
   const player=useRef<PlayerNode|null>(null);
   const orb=useRef<Array<OrbNode|null>>([]);
-  useFrame(()=>{
+  useFrame((_,delta)=>{
     const p=player.current?.position;if(!p)return;
-    lights.forEach(([x,z],i)=>{if(!collected.includes(i)&&Math.hypot(p.x-x,p.z-z)<1.4)collect(i);if(orb.current[i])orb.current[i]!.rotation.y+=.02;});
+    lights.forEach(([x,z],i)=>{if(!collected.includes(i)&&Math.hypot(p.x-x,p.z-z)<1.4)collect(i);if(orb.current[i])orb.current[i]!.rotation.y+=delta*1.2;});
   });
   return <>
     <color attach="background" args={["#9ad8e8"]}/><fog attach="fog" args={["#b6e4d7",24,58]}/><Sky sunPosition={[70,35,15]}/>
@@ -111,23 +113,30 @@ export function CreationWorld() {
   const pad=useRef<[number,number]>([0,0]);
   const jump=useRef<JumpState>({requested:false,velocity:0,grounded:true});
   const [collected,setCollected]=useState<number[]>([]);
+  const collectedRef=useRef<number[]>([]);
   const [near,setNear]=useState(false);
   const [message,setMessage]=useState("");
   const [started,setStarted]=useState(false);
   useEffect(()=>{
-    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))setCollected(parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<4));}}catch{}
+    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){const valid=parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<4);collectedRef.current=valid;setCollected(valid);}}}catch{}
     const down=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();keys.current.add(key);if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();};
     const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);
     return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};
   },[]);
-  const collect=(i:number)=>setCollected(old=>{
-    if(old.includes(i))return old;
-    const next=[...old,i];
+  const collect=(i:number)=>{
+    if(collectedRef.current.includes(i))return;
+    const next=[...collectedRef.current,i];
+    collectedRef.current=next;
+    setCollected(next);
     try{localStorage.setItem("av-creation-lights",JSON.stringify(next));}catch{}
     setMessage("¡Encontraste una luz de la creación!");
-    return next;
-  });
+  };
+  const resetMission=()=>{
+    collectedRef.current=[];setCollected([]);
+    try{localStorage.removeItem("av-creation-lights");}catch{}
+    setMessage("La misión está lista para comenzar de nuevo. ¡Busca las cuatro luces!");
+  };
   const interact=()=>{
     if(!started){setStarted(true);setMessage("Guardián: ¡Bienvenido al jardín! Reúne las cuatro luces doradas que se dispersaron por el valle.");}
     else setMessage(collected.length===4?"¡Misión completada! Has reunido las cuatro luces. Cuida la creación y trata con bondad a todos.":`Guardián: explora el valle. Llevas ${collected.length} de 4 luces.`);
@@ -154,6 +163,6 @@ export function CreationWorld() {
       </div>
       {message&&<div role="status" className="absolute bottom-4 left-4 right-4 rounded-2xl border border-amber-200/40 bg-[#082b2bef] p-3 text-sm text-amber-50 sm:bottom-4">{message}<button onClick={()=>setMessage("")} className="ml-3 underline">Cerrar</button></div>}
     </div>
-    <div className="border-t border-white/10 bg-[#061e29] px-4 py-3 text-xs text-white/70">Avatar 3D generado con geometría del motor · controles de teclado y táctiles · progreso local de las luces</div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#061e29] px-4 py-3 text-xs text-white/70"><span>Avatar 3D · teclado y controles táctiles · progreso local</span><button type="button" onClick={resetMission} className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 font-bold text-white hover:bg-white/15">Reiniciar misión</button></div>
   </section>;
 }
