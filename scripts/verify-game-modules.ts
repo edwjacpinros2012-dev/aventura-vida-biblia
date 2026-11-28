@@ -15,10 +15,16 @@ const shellSource = readFileSync("components/games/game-shell.tsx", "utf8");
 const blocksSource = readFileSync("components/games/block-fall-endless-game.tsx", "utf8");
 const worldSource = readFileSync("components/creation-world.tsx", "utf8");
 const offlineStorageSource = readFileSync("lib/offline/client-storage.ts", "utf8");
+const puzzleSource = readFileSync("components/games/puzzle-game.tsx", "utf8");
+const vowelsSource = readFileSync("components/games/vowels-game.tsx", "utf8");
+const abcSource = readFileSync("components/games/baby-abc-game.tsx", "utf8");
+const mazeSource = readFileSync("components/games/bible-maze-game.tsx", "utf8");
 for (const game of playable) {
   assert.ok(game.gameKey, `Falta gameKey en ${game.slug}`);
   assert.ok(internalGameRegistry[game.gameKey], `Falta registro interno para ${game.gameKey}`);
   assert.ok(playerSource.includes(game.gameKey), `GamePlayer no contiene el adaptador ${game.gameKey}`);
+  assert.match(playerSource, /satisfies Record<BiblicalGameKey/, "El lanzador debe exigir cobertura exhaustiva de todas las claves");
+  assert.match(playerSource, /<UnavailableGame/, "Una clave de juego desconocida debe mostrar un error visible y no una pantalla vacía");
   assert.ok(seedSource.includes(`slug: "${game.slug}"`), `Falta el juego ${game.slug} en el seed de Prisma`);
   assert.ok(seedSource.includes(`moduleKey: "${game.gameKey}"`), `Falta el módulo ${game.gameKey} en el seed de Prisma`);
 }
