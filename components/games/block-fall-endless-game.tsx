@@ -46,6 +46,8 @@ export function BlockFallEndlessGame() {
   const [lines, setLines] = useState(0);
   const [level, setLevel] = useState(1);
   const [running, setRunning] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [best, setBest] = useState(0);
   const boardRef = useRef(board);
   const pieceRef = useRef(piece);
@@ -143,6 +145,7 @@ export function BlockFallEndlessGame() {
     setLines(0);
     setLevel(1);
     setRunning(true);
+    setPaused(false);
     resetCompletion();
   };
 
@@ -151,13 +154,20 @@ export function BlockFallEndlessGame() {
   }, []);
 
   useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => step(0, 1), Math.max(110, 760 - (level - 1) * 55));
-    return () => window.clearInterval(timer);
-  }, [level, running, step]);
+    const updateVisibility = () => setVisible(document.visibilityState === "visible");
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
 
   useEffect(() => {
-    if (!running) return;
+    if (!running || paused || !visible) return;
+    const timer = window.setInterval(() => step(0, 1), Math.max(110, 760 - (level - 1) * 55));
+    return () => window.clearInterval(timer);
+  }, [level, paused, running, step, visible]);
+
+  useEffect(() => {
+    if (!running || paused || !visible) return;
     const onKey = (event: KeyboardEvent) => {
       const actions: Record<string, () => void> = {
         ArrowLeft: () => step(-1, 0),
@@ -173,7 +183,7 @@ export function BlockFallEndlessGame() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hardDrop, running, step, turn]);
+  }, [hardDrop, paused, running, step, turn, visible]);
 
   if (result) return <VictoryPanel title="¡Buen récord de bloques!" description="Cada fila despejada suma puntos. Puedes volver a jugar para superar tu marca." result={result} points={Math.max(20, score)} xp={Math.max(10, Math.floor(score / 25))} onPlayAgain={start} actionLabel="Jugar otra vez" />;
 
@@ -199,13 +209,16 @@ export function BlockFallEndlessGame() {
         <aside className="flex flex-col gap-3">
           <div className="rounded-xl bg-white/10 p-3"><p className="text-xs font-black uppercase tracking-wider text-amber-300">Tu mejor marca</p><p className="mt-1 text-2xl font-black">{best}</p></div>
           <p className="text-xs leading-5 text-white/65">← → mover · ↑ girar · ↓ bajar · Espacio caída rápida</p>
+          {running && <button type="button" aria-pressed={paused} onClick={() => setPaused((value) => !value)} className="rounded-xl border border-white/15 bg-white/10 px-4 py-3 font-black text-white">{paused ? "Continuar" : "Pausar"}</button>}
+          {paused && <p role="status" className="rounded-xl bg-amber-300/15 p-3 text-xs font-bold text-amber-200">Partida en pausa. Continúa cuando estés listo.</p>}
+          {!visible && running && <p role="status" className="rounded-xl bg-white/10 p-3 text-xs font-bold text-white/70">Pausa automática al salir de esta pestaña.</p>}
           {!running && <button type="button" onClick={start} className="rounded-xl bg-amber-300 px-4 py-3 font-black text-[#142536]">{overRef.current ? "Volver a jugar" : "Empezar"}</button>}
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-2">
-            <button type="button" disabled={!running} onClick={() => step(-1, 0)} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">←</button>
-            <button type="button" disabled={!running} onClick={turn} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">↻</button>
-            <button type="button" disabled={!running} onClick={() => step(1, 0)} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">→</button>
-            <button type="button" disabled={!running} onClick={() => step(0, 1)} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">↓</button>
-            <button type="button" disabled={!running} onClick={hardDrop} className="col-span-2 rounded-xl bg-cyan-500 py-3 text-sm font-black text-[#062033] disabled:opacity-30 sm:col-span-2">Caída rápida</button>
+            <button type="button" disabled={!running || paused || !visible} onClick={() => step(-1, 0)} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">←</button>
+            <button type="button" disabled={!running || paused || !visible} onClick={turn} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">↻</button>
+            <button type="button" disabled={!running || paused || !visible} onClick={() => step(1, 0)} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">→</button>
+            <button type="button" disabled={!running || paused || !visible} onClick={() => step(0, 1)} className="rounded-xl bg-white/10 py-3 text-xl font-black disabled:opacity-30">↓</button>
+            <button type="button" disabled={!running || paused || !visible} onClick={hardDrop} className="col-span-2 rounded-xl bg-cyan-500 py-3 text-sm font-black text-[#062033] disabled:opacity-30 sm:col-span-2">Caída rápida</button>
           </div>
         </aside>
       </div>

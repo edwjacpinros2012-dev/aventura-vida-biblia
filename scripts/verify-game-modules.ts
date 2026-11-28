@@ -11,6 +11,10 @@ const playerSource = readFileSync("components/games/game-player.tsx", "utf8");
 const seedSource = readFileSync("prisma/seed.ts", "utf8");
 const adventureSource = readFileSync("components/games/catalog-adventure-games.tsx", "utf8");
 const heroesSource = readFileSync("components/games/little-big-heroes-game.tsx", "utf8");
+const shellSource = readFileSync("components/games/game-shell.tsx", "utf8");
+const blocksSource = readFileSync("components/games/block-fall-endless-game.tsx", "utf8");
+const worldSource = readFileSync("components/creation-world.tsx", "utf8");
+const offlineStorageSource = readFileSync("lib/offline/client-storage.ts", "utf8");
 for (const game of playable) {
   assert.ok(game.gameKey, `Falta gameKey en ${game.slug}`);
   assert.ok(internalGameRegistry[game.gameKey], `Falta registro interno para ${game.gameKey}`);
@@ -26,6 +30,14 @@ assert.equal(isStraightSelection([0, 2]), false, "Debe rechazar saltos de celdas
 assert.equal(isStraightSelection([0, 0]), false, "Debe rechazar celdas repetidas");
 assert.doesNotMatch(adventureSource, /setPosition\(\(current\)\s*=>/, "Recolector de luz no debe ejecutar efectos dentro de un actualizador");
 assert.doesNotMatch(heroesSource, /onClick=\{finishRun\}[^>]*>TERMINAR/, "Little Big Heroes no debe permitir reclamar una recompensa al abandonar la carrera");
+assert.match(shellSource, /session\.current = null/, "Una sesión fallida debe poder solicitarse de nuevo");
+assert.match(shellSource, /addEventListener\("online", retryConfirmation\)/, "Una sesión ya emitida debe reintentar su confirmación al recuperar conexión");
+assert.match(blocksSource, /visibilitychange/, "Bloques sin fin debe pausar al ocultar la pestaña");
+assert.match(blocksSource, /aria-pressed=\{paused\}/, "Bloques sin fin debe ofrecer pausa explícita");
+assert.match(worldSource, /Math\.min\(dt,0\.05\)/, "El delta 3D debe limitarse tras una suspensión de pestaña");
+assert.match(worldSource, /window\.addEventListener\("blur",clearInput\)/, "El avatar debe liberar teclas al perder el foco");
+assert.match(worldSource, /lg:hidden/, "Los controles táctiles deben estar visibles en tabletas");
+assert.match(offlineStorageSource, /transaction\.oncomplete = \(\) => \{ db\.close\(\); resolve\(result\); \}/, "IndexedDB solo debe confirmar escrituras tras el commit de la transacción");
 
 for (const [boardIndex, board] of WORD_SEARCH_BOARDS.entries()) {
   assert.equal(board.length, 10, `El tablero ${boardIndex + 1} debe tener 10 filas`);
@@ -35,4 +47,4 @@ for (const [boardIndex, board] of WORD_SEARCH_BOARDS.entries()) {
   }
 }
 
-console.log(`PASS: ${playable.length} juegos tienen adaptador y registro; ambos tableros 10×10 contienen todas las palabras.`);
+console.log(`PASS: ${playable.length} juegos tienen adaptador y registro; controles, reintentos y almacenamiento offline endurecidos.`);

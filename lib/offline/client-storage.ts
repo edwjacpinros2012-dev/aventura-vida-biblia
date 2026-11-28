@@ -17,7 +17,10 @@ function database() {
       if (!db.objectStoreNames.contains(CONTENT_STORE)) db.createObjectStore(CONTENT_STORE);
       if (!db.objectStoreNames.contains(OPERATIONS_STORE)) db.createObjectStore(OPERATIONS_STORE, { keyPath: "id" });
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      request.result.onversionchange = () => request.result.close();
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error ?? new Error("No se pudo abrir el almacenamiento offline."));
   });
 }
@@ -26,10 +29,12 @@ function transact<T>(storeName: string, mode: IDBTransactionMode, callback: (sto
   return database().then((db) => new Promise<T>((resolve, reject) => {
     const transaction = db.transaction(storeName, mode);
     const request = callback(transaction.objectStore(storeName));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error("No se pudo leer el almacenamiento offline."));
-    transaction.oncomplete = () => db.close();
+    let result: T;
+    request.onsuccess = () => { result = request.result; };
+    request.onerror = () => { db.close(); reject(request.error ?? new Error("No se pudo leer el almacenamiento offline.")); };
+    transaction.oncomplete = () => { db.close(); resolve(result); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("No se pudo guardar el almacenamiento offline.")); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Se canceló el guardado offline.")); };
   }));
 }
 
@@ -57,5 +62,6 @@ export function removeProgressOperations(ids: string[]) {
     ids.forEach((id) => store.delete(id));
     transaction.oncomplete = () => { db.close(); resolve(); };
     transaction.onerror = () => { db.close(); reject(transaction.error ?? new Error("No se pudo limpiar la cola.")); };
+    transaction.onabort = () => { db.close(); reject(transaction.error ?? new Error("Se canceló la limpieza de la cola.")); };
   }));
 }

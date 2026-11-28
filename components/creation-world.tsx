@@ -51,6 +51,7 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
 
   useFrame((state,dt)=>{
     if(!root.current)return;
+    const frameDelta=Math.min(dt,0.05);
     const k=keys.current;
     const z=(k.has("w")||k.has("arrowup")?1:0)-(k.has("s")||k.has("arrowdown")?1:0)+pad.current[1];
     const x=(k.has("d")||k.has("arrowright")?1:0)-(k.has("a")||k.has("arrowleft")?1:0)+pad.current[0];
@@ -58,8 +59,8 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
     const moving=direction.lengthSq()>.01;
     if(moving){
       direction.normalize();
-      const nextX=THREE.MathUtils.clamp(root.current.position.x+direction.x*dt*5,-16,16);
-      const nextZ=THREE.MathUtils.clamp(root.current.position.z+direction.y*dt*5,-16,16);
+      const nextX=THREE.MathUtils.clamp(root.current.position.x+direction.x*frameDelta*5,-16,16);
+      const nextZ=THREE.MathUtils.clamp(root.current.position.z+direction.y*frameDelta*5,-16,16);
       if(!collidesWithWorld(nextX,root.current.position.z))root.current.position.x=nextX;
       if(!collidesWithWorld(root.current.position.x,nextZ))root.current.position.z=nextZ;
       root.current.rotation.y=Math.atan2(direction.x,direction.y);
@@ -69,8 +70,8 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
       jump.current.requested=false;
     }
     if(!jump.current.grounded){
-      jump.current.velocity-=18*dt;
-      root.current.position.y=Math.max(0,root.current.position.y+jump.current.velocity*dt);
+      jump.current.velocity-=18*frameDelta;
+      root.current.position.y=Math.max(0,root.current.position.y+jump.current.velocity*frameDelta);
       if(root.current.position.y===0){jump.current.velocity=0;jump.current.grounded=true;}
     }
     const swing=moving&&jump.current.grounded?Math.sin(state.clock.elapsedTime*11)*.62:0;
@@ -79,7 +80,7 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
     if(rightArm.current)rightArm.current.rotation.x=-swing;
     if(leftLeg.current)leftLeg.current.rotation.x=-swing;
     if(rightLeg.current)rightLeg.current.rotation.x=swing;
-    camera.position.lerp(cameraTarget.current.set(root.current.position.x,6.5+root.current.position.y,root.current.position.z+10),1-Math.pow(.001,dt));
+    camera.position.lerp(cameraTarget.current.set(root.current.position.x,6.5+root.current.position.y,root.current.position.z+10),1-Math.pow(.001,frameDelta));
     camera.lookAt(root.current.position.x,1.1+root.current.position.y,root.current.position.z-1);
     const isNear=Math.hypot(root.current.position.x,root.current.position.z-1)<3.5;
     if(isNear!==near.current){near.current=isNear;queueMicrotask(()=>onNear(isNear));}
@@ -147,8 +148,11 @@ export function CreationWorld() {
     try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){const valid=[...new Set(parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<lights.length))];collectedRef.current=valid;completedRef.current=valid.length===lights.length;setCollected(valid);}}}catch{}
     const down=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();keys.current.add(key);if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();};
     const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
+    const clearInput=()=>{keys.current.clear();pad.current=[0,0];jump.current.requested=false;};
+    const visibility=()=>{if(document.visibilityState!=="visible")clearInput();};
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);
-    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};
+    window.addEventListener("blur",clearInput);document.addEventListener("visibilitychange",visibility);
+    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);window.removeEventListener("blur",clearInput);document.removeEventListener("visibilitychange",visibility);};
   },[]);
   useEffect(()=>{
     if(collected.length!==lights.length||completedRef.current)return;
@@ -182,16 +186,16 @@ export function CreationWorld() {
         <div className="mt-2 h-2 w-48 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-amber-300" style={{width:(collected.length/4*100)+"%"}}/></div>
         <p className="text-xs text-white/70">{collected.length}/4 encontradas</p>
       </div>
-      <div className="absolute right-4 top-4 rounded-xl bg-[#06232dcc] p-3 text-xs text-white"><b>W A S D</b> mover<br/><b>Espacio</b> saltar</div>
+      <div className="absolute right-4 top-4 hidden rounded-xl bg-[#06232dcc] p-3 text-xs text-white lg:block"><b>W A S D</b> mover<br/><b>Espacio</b> saltar</div>
       {near&&<button onClick={interact} className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-amber-300 px-5 py-3 text-sm font-black text-[#25331e]">Hablar con el guardián</button>}
-      <div className="absolute bottom-4 left-4 flex items-end gap-3 sm:hidden">
+      <div className="absolute bottom-4 left-4 flex items-end gap-3 lg:hidden" style={{touchAction:"none"}}>
         <div className="grid grid-cols-3 gap-1">
-          <span/><button aria-label="Mover hacia arriba" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(0,1)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>↑</button><span/>
-          <button aria-label="Mover a la izquierda" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(-1,0)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>←</button>
-          <button aria-label="Mover hacia abajo" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(0,-1)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>↓</button>
-          <button aria-label="Mover a la derecha" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(1,0)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>→</button>
+          <span/><button aria-label="Mover hacia arriba" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(0,1)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)} onPointerCancel={()=>setPad(0,0)}>↑</button><span/>
+          <button aria-label="Mover a la izquierda" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(-1,0)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)} onPointerCancel={()=>setPad(0,0)}>←</button>
+          <button aria-label="Mover hacia abajo" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(0,-1)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)} onPointerCancel={()=>setPad(0,0)}>↓</button>
+          <button aria-label="Mover a la derecha" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(1,0)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)} onPointerCancel={()=>setPad(0,0)}>→</button>
         </div>
-        <button aria-label="Saltar" className="mb-1 h-14 rounded-full bg-amber-300 px-4 text-sm font-black text-[#25331e]" onPointerDown={()=>{jump.current.requested=true;}}>Saltar</button>
+        <button aria-label="Saltar" className="mb-1 h-14 rounded-full bg-amber-300 px-4 text-sm font-black text-[#25331e]" onPointerDown={()=>{jump.current.requested=true;}} onPointerCancel={()=>{jump.current.requested=false;}}>Saltar</button>
       </div>
       {message&&<div role="status" className="absolute bottom-4 left-4 right-4 rounded-2xl border border-amber-200/40 bg-[#082b2bef] p-3 text-sm text-amber-50 sm:bottom-4">{message}<button onClick={()=>setMessage("")} className="ml-3 underline">Cerrar</button></div>}
     </div>

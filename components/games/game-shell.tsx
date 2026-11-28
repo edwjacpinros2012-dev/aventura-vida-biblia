@@ -36,13 +36,34 @@ export function useGameCompletion(gameId: string) {
 
   const ensureSession = useCallback(() => {
     if (!identity.authenticated) return Promise.resolve(null);
-    if (!session.current) session.current = startAuthenticatedGame(gameId);
+    if (!session.current) {
+      const pending = startAuthenticatedGame(gameId);
+      session.current = pending;
+      void pending.catch(() => {
+        if (session.current === pending) session.current = null;
+      });
+    }
     return session.current;
   }, [gameId, identity.authenticated, startAuthenticatedGame]);
 
   useEffect(() => {
     void ensureSession().catch(() => undefined);
   }, [ensureSession]);
+
+  useEffect(() => {
+    if (!identity.authenticated) return;
+    let confirming = false;
+    const retryConfirmation = () => {
+      if (!resultRef.current || !session.current || confirming) return;
+      confirming = true;
+      void session.current
+        .then((sessionId) => sessionId ? confirmAuthenticatedGame(sessionId) : null)
+        .catch(() => undefined)
+        .finally(() => { confirming = false; });
+    };
+    window.addEventListener("online", retryConfirmation);
+    return () => window.removeEventListener("online", retryConfirmation);
+  }, [confirmAuthenticatedGame, identity.authenticated]);
 
   const finish = useCallback((reward: Omit<GameReward, "gameId">) => {
     if (resultRef.current) return resultRef.current;
