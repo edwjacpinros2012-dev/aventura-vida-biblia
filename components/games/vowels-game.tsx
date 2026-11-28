@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VictoryPanel, useGameCompletion } from "@/components/games/game-shell";
 import { CharacterAvatar } from "@/components/character-avatar";
 import { avatarFallbackFor } from "@/lib/characters/catalog";
@@ -43,6 +43,7 @@ function speak(vowel: Vowel, example: { word: string }) {
 
 /** Actividad segura para primeras palabras: no usa micrófono ni almacena voz. */
 export function VowelsGame() {
+  useEffect(() => () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const { identity, identityReady } = usePlayerProgress();
   const { result, finish, resetCompletion } = useGameCompletion("vowel-light");
   const [session, setSession] = useState(1);
