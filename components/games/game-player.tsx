@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import type { Game, BiblicalGameKey } from "@/types/content";
 import { BibleMazeGame } from "@/components/games/bible-maze-game";
 import { ColoringGame } from "@/components/games/coloring-game";
@@ -19,24 +18,24 @@ import { CreationWorld } from "@/components/creation-world";
 import { BlockFallEndlessGame } from "@/components/games/block-fall-endless-game";
 
 const gameComponents = {
-  "word-search": <WordSearchGame />,
-  coloring: <ColoringGame />,
-  quiz: <QuizGame gameSlug="" />,
-  story: <StoryGame />,
-  memory: <MemoryGame />,
-  iq: <IqGame />,
-  verse: <VerseGame />,
-  puzzle: <PuzzleGame />,
-  "light-collector": <LightCollectorGame />,
-  "garden-helpers": <GardenHelpersGame />,
-  "river-path": <RiverPathGame />,
-  "star-map": <StarMapGame />,
-  "bible-maze": <BibleMazeGame />,
-  vowels: <BabyAbcGame />,
-  "little-big-heroes": <LittleBigHeroesGame />,
-  "creation-world": <CreationWorld />,
-  "block-fall-endless": <BlockFallEndlessGame />,
-} satisfies Record<BiblicalGameKey, ReactNode>;
+  "word-search": () => <WordSearchGame />,
+  coloring: () => <ColoringGame />,
+  quiz: (game: Game) => <QuizGame gameSlug={game.slug} />,
+  story: () => <StoryGame />,
+  memory: () => <MemoryGame />,
+  iq: () => <IqGame />,
+  verse: () => <VerseGame />,
+  puzzle: () => <PuzzleGame />,
+  "light-collector": () => <LightCollectorGame />,
+  "garden-helpers": () => <GardenHelpersGame />,
+  "river-path": () => <RiverPathGame />,
+  "star-map": () => <StarMapGame />,
+  "bible-maze": () => <BibleMazeGame />,
+  vowels: () => <BabyAbcGame />,
+  "little-big-heroes": () => <LittleBigHeroesGame />,
+  "creation-world": () => <CreationWorld />,
+  "block-fall-endless": () => <BlockFallEndlessGame />,
+} satisfies Record<BiblicalGameKey, (game: Game) => React.ReactNode>;
 
 function UnavailableGame({ gameKey }: { gameKey: string }) {
   return (
@@ -52,14 +51,10 @@ export function GamePlayer({ game }: { game: Game }) {
   const ready = useReadyGame();
   if (!ready) return <GameShell game={game}><GameLoading /></GameShell>;
 
-  const content = game.gameKey ? gameComponents[game.gameKey] : undefined;
-  if (!content) {
+  const renderGame = game.gameKey ? gameComponents[game.gameKey] : undefined;
+  if (!renderGame) {
     return <GameShell game={game}><UnavailableGame gameKey={game.gameKey ?? "sin-clave"} /></GameShell>;
   }
 
-  const resolvedContent = game.gameKey === "quiz"
-    ? <QuizGame gameSlug={game.slug} />
-    : content;
-
-  return <GameShell game={game}>{resolvedContent}</GameShell>;
+  return <GameShell game={game}>{renderGame(game)}</GameShell>;
 }
