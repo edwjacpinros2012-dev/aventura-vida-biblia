@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Component, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { Component, type ErrorInfo, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { CharacterAvatar } from "@/components/character-avatar";
 import { usePlayerProgress } from "@/components/player-progress-provider";
 import { avatarFallbackFor } from "@/lib/characters/catalog";
@@ -23,7 +23,7 @@ export function GameShell({ game, children }: { game: Game; children: ReactNode 
         <ol className="mt-3 grid gap-2 sm:grid-cols-3">{game.objectives.slice(0, 3).map((objective, index) => <li key={objective} className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#061923]/60 px-3 py-2 text-sm font-bold text-white/85"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#0d8795] text-xs text-white">{index + 1}</span>{objective}</li>)}</ol>
         <p className="mt-3 text-xs font-semibold text-white/65">Al terminar correctamente recibirás puntos y XP. Puedes volver a jugar con una nueva partida.</p>
       </section>
-      <GameErrorBoundary>{children}</GameErrorBoundary>
+      <GameErrorBoundary key={game.slug}>{children}</GameErrorBoundary>
     </section>
   );
 }
@@ -107,7 +107,7 @@ type BoundaryState = { hasError: boolean };
 class GameErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   state: BoundaryState = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch() {}
+  componentDidCatch(error: Error, info: ErrorInfo) { console.error("Game module crashed", { error, componentStack: info.componentStack }); }
   render() {
     if (!this.state.hasError) return this.props.children;
     return <div className="mt-6 rounded-[1.7rem] border border-coral/20 bg-white p-8 text-center shadow-card"><span className="text-4xl">🧭</span><h2 className="mt-3 font-display text-2xl font-black text-ink">Esta aventura necesita reiniciarse</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-ink/65">No se perdió ningún dato. Actualiza la página para volver a intentarlo.</p><button type="button" onClick={() => window.location.reload()} className="mt-5 rounded-xl bg-violet px-4 py-3 text-sm font-extrabold text-white">Reintentar</button></div>;
