@@ -100,12 +100,14 @@ export function GardenHelpersGame() {
   const tasks = gardenVariants[variant % gardenVariants.length];
   const choices = useMemo(() => {
     const items = [...new Set([...tasks, "Descansar", "Esconder herramientas"])];
+    let seed = (variant + 1) * 9301 + 49297;
     for (let index = items.length - 1; index > 0; index -= 1) {
-      const swap = Math.floor(Math.random() * (index + 1));
+      seed = (seed * 9301 + 49297) % 233280;
+      const swap = Math.floor((seed / 233280) * (index + 1));
       [items[index], items[swap]] = [items[swap], items[index]];
     }
     return items;
-  }, [tasks]);
+  }, [tasks, variant]);
   const choose = (task: string) => { if (task !== tasks[step]) { setMessage("Ese gesto puede ayudar después. Mira cuál es la necesidad de ahora."); return; } if (step + 1 === tasks.length) finish({ points: 280, xp: 90 }); else { setStep((value) => value + 1); setMessage("¡Muy bien! El jardín se ve más alegre."); } };
   const reset = () => { setStarted(false); setVariant((value) => value + 1); setStep(0); setMessage("El jardín espera una mano amiga."); resetCompletion(); };
   if (!started) return <StartCard icon="🌱" title="Guardianes del jardín" instructions={["Lee qué necesita el jardín en cada momento.", "Elige la acción amable que corresponde.", "Completa tres gestos de cuidado para recibir tu recompensa."]} onStart={() => setStarted(true)} />;

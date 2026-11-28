@@ -23,9 +23,6 @@
     "offline:verify": "tsx scripts/verify-offline-pack.ts",
     "world:verify": "tsx scripts/verify-creation-world.ts"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  },
   "dependencies": {
     "@prisma/client": "^6.6.0",
     "bcryptjs": "2.4.3",

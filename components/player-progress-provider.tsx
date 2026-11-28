@@ -198,12 +198,12 @@ export function PlayerProgressProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     if (!hydrated) return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch { /* La sesión actual sigue funcionando aunque el navegador bloquee el almacenamiento. */ }
   }, [hydrated, progress]);
 
   useEffect(() => {
     if (!identityReady || identity.authenticated) return;
-    window.localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify(identity));
+    try { window.localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify(identity)); } catch { /* El perfil permanece disponible en memoria durante esta sesión. */ }
   }, [identity, identityReady]);
 
   const completeGame = useCallback((reward: GameReward): RewardResult => {

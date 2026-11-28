@@ -1,6 +1,6 @@
 # Aventura Vida
 
-Plataforma web de juegos, misiones y aventuras para **Proyecto Vida Kids**. Incluye la base pública de Fase 1 y ocho minijuegos bíblicos internos para probar la experiencia de juego.
+Plataforma web de juegos, misiones y aventuras para **Proyecto Vida Kids**. Incluye la base pública de Fase 1 y diecisiete juegos bíblicos y educativos.
 
 ## Incluye
 
