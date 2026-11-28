@@ -6,6 +6,18 @@ import * as THREE from "three";
 import { VictoryPanel, useGameCompletion } from "@/components/games/game-shell";
 
 const lights=[[-6,-5],[7,-8],[3,8],[-9,6]] as const;
+const treePositions = Array.from({length:18},(_,i)=>[-15+(i%6)*5.8,-13+Math.floor(i/6)*12] as [number,number]);
+const houseCollisionBoxes = [
+  {x:-10,z:-8,halfX:1.85,halfZ:1.65},
+  {x:4,z:-13,halfX:1.85,halfZ:1.65},
+  {x:-12,z:10,halfX:1.85,halfZ:1.65},
+] as const;
+
+function collidesWithWorld(x:number,z:number) {
+  if(treePositions.some(([treeX,treeZ])=>Math.hypot(x-treeX,z-treeZ)<1.2))return true;
+  if(houseCollisionBoxes.some((house)=>Math.abs(x-house.x)<house.halfX&&Math.abs(z-house.z)<house.halfZ))return true;
+  return Math.hypot(x,z-1)<1.25;
+}
 type PlayerNode = { position: { x:number; y:number; z:number }; rotation: { x:number; y:number; z:number } };
 type OrbNode = { rotation: { y:number } };
 type JumpState = { requested:boolean; velocity:number; grounded:boolean };
@@ -46,8 +58,10 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
     const moving=direction.lengthSq()>.01;
     if(moving){
       direction.normalize();
-      root.current.position.x=THREE.MathUtils.clamp(root.current.position.x+direction.x*dt*5,-16,16);
-      root.current.position.z=THREE.MathUtils.clamp(root.current.position.z+direction.y*dt*5,-16,16);
+      const nextX=THREE.MathUtils.clamp(root.current.position.x+direction.x*dt*5,-16,16);
+      const nextZ=THREE.MathUtils.clamp(root.current.position.z+direction.y*dt*5,-16,16);
+      if(!collidesWithWorld(nextX,root.current.position.z))root.current.position.x=nextX;
+      if(!collidesWithWorld(root.current.position.x,nextZ))root.current.position.z=nextZ;
       root.current.rotation.y=Math.atan2(direction.x,direction.y);
     }
     if(k.has(" ") || jump.current.requested){
@@ -68,7 +82,7 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
     camera.position.lerp(cameraTarget.current.set(root.current.position.x,6.5+root.current.position.y,root.current.position.z+10),1-Math.pow(.001,dt));
     camera.lookAt(root.current.position.x,1.1+root.current.position.y,root.current.position.z-1);
     const isNear=Math.hypot(root.current.position.x,root.current.position.z-1)<3.5;
-    if(isNear!==near.current){near.current=isNear;onNear(isNear);}
+    if(isNear!==near.current){near.current=isNear;queueMicrotask(()=>onNear(isNear));}
   });
 
   return <group ref={(node:PlayerNode|null)=>{root.current=node;}} position={[0,0,9]}>
@@ -90,9 +104,18 @@ function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<s
 function Scene({keys,pad,jump,collected,collect,onNear}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;jump:React.MutableRefObject<JumpState>;collected:number[];collect:(n:number)=>void;onNear:(v:boolean)=>void}) {
   const player=useRef<PlayerNode|null>(null);
   const orb=useRef<Array<OrbNode|null>>([]);
+  const pending=useRef(new Set<number>());
+  useEffect(()=>{if(collected.length===0)pending.current.clear();},[collected.length]);
   useFrame((_,delta)=>{
     const p=player.current?.position;if(!p)return;
-    lights.forEach(([x,z],i)=>{if(!collected.includes(i)&&Math.hypot(p.x-x,p.z-z)<1.4)collect(i);if(orb.current[i])orb.current[i]!.rotation.y+=delta*1.2;});
+    lights.forEach(([x,z],i)=>{
+      if(collected.includes(i)){pending.current.delete(i);}
+      else if(Math.hypot(p.x-x,p.z-z)<1.4&&!pending.current.has(i)){
+        pending.current.add(i);
+        queueMicrotask(()=>collect(i));
+      }
+      if(orb.current[i])orb.current[i]!.rotation.y+=delta*1.2;
+    });
   });
   return <>
     <color attach="background" args={["#9ad8e8"]}/><fog attach="fog" args={["#b6e4d7",24,58]}/><Sky sunPosition={[70,35,15]}/>
@@ -100,7 +123,7 @@ function Scene({keys,pad,jump,collected,collect,onNear}:{keys:React.MutableRefOb
     <mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[100,100]}/><meshStandardMaterial color="#79b96e"/></mesh>
     <mesh position={[0,.04,-2]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[7,42]}/><meshStandardMaterial color="#d8c28e"/></mesh>
     <mesh position={[10,.08,-1]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5,42]}/><meshStandardMaterial color="#4caec1" roughness={.2}/></mesh>
-    {Array.from({length:18},(_,i)=><Tree key={i} p={[-15+(i%6)*5.8,0,-13+Math.floor(i/6)*12]} scale={.8+(i%3)*.15}/>)}
+    {treePositions.map(([x,z],i)=><Tree key={i} p={[x,0,z]} scale={.8+(i%3)*.15}/>)}
     <House p={[-10,0,-8]} color="#e8c68d"/><House p={[4,0,-13]} color="#d7a66f"/><House p={[-12,0,10]} color="#e5d4a8"/>
     <group position={[0,0,1]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[.2,.3,2.4,10]}/><meshStandardMaterial color="#80603b"/></mesh><mesh position={[0,2.8,0]}><sphereGeometry args={[.95,16,12]}/><meshStandardMaterial color="#3b9654"/></mesh><mesh position={[0,3.2,0]}><sphereGeometry args={[.4,12,10]}/><meshStandardMaterial color="#f4d36e" emissive="#b47a16"/></mesh></group>
     {lights.map(([x,z],i)=>!collected.includes(i)&&<Float key={i} speed={1.8}><mesh ref={(e:OrbNode|null)=>{orb.current[i]=e;}} position={[x,.8,z]}><icosahedronGeometry args={[.42,1]}/><meshStandardMaterial color="#fff0a1" emissive="#ffc94f" emissiveIntensity={1.4}/></mesh></Float>)}
