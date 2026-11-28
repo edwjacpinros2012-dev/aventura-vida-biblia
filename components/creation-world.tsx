@@ -1,30 +1,159 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Sky, Sparkles } from "@react-three/drei";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
-const avatar="/assets/proyecto-vida-kids/characters/vida-kids-01-rosa-morado/full.png";
 const lights=[[-6,-5],[7,-8],[3,8],[-9,6]] as const;
-function Tree({p,scale=1}:{p:[number,number,number];scale?:number}){return <group position={p} scale={scale}><mesh position={[0,1,0]} castShadow><cylinderGeometry args={[.16,.24,2,7]}/><meshStandardMaterial color="#795039"/></mesh><mesh position={[0,2.2,0]} castShadow><coneGeometry args={[1.05,2.2,8]}/><meshStandardMaterial color="#26794d"/></mesh><mesh position={[.35,2.15,0]}><sphereGeometry args={[.5,8,8]}/><meshStandardMaterial color="#3e9b5b"/></mesh></group>}
-function House({p,color}:{p:[number,number,number];color:string}){return <group position={p}><mesh position={[0,1,0]} castShadow><boxGeometry args={[2.8,2,2.5]}/><meshStandardMaterial color={color}/></mesh><mesh position={[0,2.3,0]} castShadow><coneGeometry args={[2.1,1.1,4]}/><meshStandardMaterial color="#8b5139"/></mesh><mesh position={[0,.7,1.27]}><boxGeometry args={[.6,1.35,.08]}/><meshStandardMaterial color="#513728"/></mesh></group>}
 type PlayerNode = { position: { x:number; y:number; z:number }; rotation: { y:number } };
-type SpriteNode = { lookAt: (x:number,y:number,z:number) => void };
 type OrbNode = { rotation: { y:number } };
-function Avatar({keys, pad, onNear, player}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;onNear:(v:boolean)=>void;player:React.RefObject<PlayerNode | null>}){
- const ref=player; const sprite=useRef<SpriteNode | null>(null); const {camera}=useThree(); const tex=useMemo(()=>new THREE.TextureLoader().load(avatar),[]); const near=useRef(false);
- useFrame((_,dt)=>{if(!ref.current)return;const k=keys.current;const z=(k.has("w")||k.has("arrowup")?1:0)-(k.has("s")||k.has("arrowdown")?1:0)+pad.current[1];const x=(k.has("d")||k.has("arrowright")?1:0)-(k.has("a")||k.has("arrowleft")?1:0)+pad.current[0];const v=new THREE.Vector2(x,z);if(v.lengthSq()>.01){v.normalize();ref.current.position.x=THREE.MathUtils.clamp(ref.current.position.x+v.x*dt*5,-16,16);ref.current.position.z=THREE.MathUtils.clamp(ref.current.position.z+v.y*dt*5,-16,16);ref.current.rotation.y=Math.atan2(v.x,v.y)}camera.position.lerp(new THREE.Vector3(ref.current.position.x,6.5,ref.current.position.z+10),1-Math.pow(.001,dt));camera.lookAt(ref.current.position.x,1,ref.current.position.z-1);if(sprite.current)sprite.current.lookAt(camera.position.x,1.4,camera.position.z);const n=Math.hypot(ref.current.position.x,ref.current.position.z-1)<3.5;if(n!==near.current){near.current=n;onNear(n)}});
- return <group ref={(node: PlayerNode | null) => { ref.current = node; }} position={[0,0,9]}><mesh ref={(node: SpriteNode | null) => { sprite.current = node; }} position={[0,1.4,0]}><planeGeometry args={[1.8,2.9]}/><meshBasicMaterial map={tex} transparent alphaTest={.08} side={THREE.DoubleSide}/></mesh></group>;
+type JumpState = { requested:boolean; velocity:number; grounded:boolean };
+
+function Tree({p,scale=1}:{p:[number,number,number];scale?:number}) {
+  return <group position={p} scale={scale}>
+    <mesh position={[0,1,0]} castShadow><cylinderGeometry args={[.16,.24,2,7]}/><meshStandardMaterial color="#795039"/></mesh>
+    <mesh position={[0,2.2,0]} castShadow><coneGeometry args={[1.05,2.2,8]}/><meshStandardMaterial color="#26794d"/></mesh>
+    <mesh position={[.35,2.15,0]}><sphereGeometry args={[.5,8,8]}/><meshStandardMaterial color="#3e9b5b"/></mesh>
+  </group>;
 }
-function Scene({keys,pad,collected,collect,onNear}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;collected:number[];collect:(n:number)=>void;onNear:(v:boolean)=>void}){
- const player=useRef<PlayerNode | null>(null); const orb=useRef<Array<OrbNode | null>>([]);
- useFrame(()=>{const p=player.current?.position;if(!p)return;lights.forEach(([x,z],i)=>{if(!collected.includes(i)&&Math.hypot(p.x-x,p.z-z)<1.4)collect(i);if(orb.current[i])orb.current[i]!.rotation.y+=.02})});
- return <><color attach="background" args={["#9ad8e8"]}/><fog attach="fog" args={["#b6e4d7",24,58]}/><Sky sunPosition={[70,35,15]}/><ambientLight intensity={1.2}/><directionalLight position={[12,20,8]} intensity={2} castShadow/><mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[100,100]}/><meshStandardMaterial color="#79b96e"/></mesh><mesh position={[0,.04,-2]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[7,42]}/><meshStandardMaterial color="#d8c28e"/></mesh><mesh position={[10,.08,-1]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5,42]}/><meshStandardMaterial color="#4caec1" roughness={.2}/></mesh>{Array.from({length:18},(_,i)=><Tree key={i} p={[-15+(i%6)*5.8,0,-13+Math.floor(i/6)*12]} scale={.8+(i%3)*.15}/>)}<House p={[-10,0,-8]} color="#e8c68d"/><House p={[4,0,-13]} color="#d7a66f"/><House p={[-12,0,10]} color="#e5d4a8"/><group position={[0,0,1]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[.2,.3,2.4,10]}/><meshStandardMaterial color="#80603b"/></mesh><mesh position={[0,2.8,0]}><sphereGeometry args={[.95,16,12]}/><meshStandardMaterial color="#3b9654"/></mesh><mesh position={[0,3.2,0]}><sphereGeometry args={[.4,12,10]}/><meshStandardMaterial color="#f4d36e" emissive="#b47a16"/></mesh></group>{lights.map(([x,z],i)=>!collected.includes(i)&&<Float key={i} speed={1.8}><mesh ref={(e: OrbNode | null) => { orb.current[i] = e; }} position={[x,.8,z]}><icosahedronGeometry args={[.42,1]}/><meshStandardMaterial color="#fff0a1" emissive="#ffc94f" emissiveIntensity={1.4}/></mesh></Float>)}<Sparkles count={80} scale={[32,7,32]} color="#fff1b0"/><Avatar keys={keys} pad={pad} onNear={onNear} player={player}/></>;
+function House({p,color}:{p:[number,number,number];color:string}) {
+  return <group position={p}>
+    <mesh position={[0,1,0]} castShadow><boxGeometry args={[2.8,2,2.5]}/><meshStandardMaterial color={color}/></mesh>
+    <mesh position={[0,2.3,0]} castShadow><coneGeometry args={[2.1,1.1,4]}/><meshStandardMaterial color="#8b5139"/></mesh>
+    <mesh position={[0,.7,1.27]}><boxGeometry args={[.6,1.35,.08]}/><meshStandardMaterial color="#513728"/></mesh>
+  </group>;
 }
-export function CreationWorld(){
- const keys=useRef(new Set<string>());const pad=useRef<[number,number]>([0,0]);const [collected,setCollected]=useState<number[]>([]);const [near,setNear]=useState(false);const [message,setMessage]=useState("");const [started,setStarted]=useState(false);
- useEffect(()=>{try{const s=localStorage.getItem("av-creation-lights");if(s)setCollected(JSON.parse(s))}catch{}const d=(e:KeyboardEvent)=>{keys.current.add(e.key.toLowerCase());if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault()};const u=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());window.addEventListener("keydown",d);window.addEventListener("keyup",u);return()=>{window.removeEventListener("keydown",d);window.removeEventListener("keyup",u)}},[]);
- const collect=(i:number)=>setCollected(old=>{if(old.includes(i))return old;const next=[...old,i];try{localStorage.setItem("av-creation-lights",JSON.stringify(next))}catch{}setMessage("¡Encontraste una luz de la creación!");return next});
- const interact=()=>{if(!started){setStarted(true);setMessage("Guardián: ¡Bienvenido al jardín! Reúne las cuatro luces doradas que se dispersaron por el valle.");}else setMessage(collected.length===4?"¡Misión completada! Has reunido las cuatro luces. Cuida la creación y trata con bondad a todos.":`Guardián: explora el valle. Llevas ${collected.length} de 4 luces.`)};
- return <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#082632] shadow-2xl"><div className="relative h-[min(72vh,680px)] min-h-[470px]"><Canvas shadows camera={{position:[0,7,19],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><Scene keys={keys} pad={pad} collected={collected} collect={collect} onNear={setNear}/></Suspense></Canvas><div className="pointer-events-none absolute left-4 top-4 rounded-2xl border border-white/15 bg-[#06232dcc] p-3 text-white"><p className="text-[10px] font-black uppercase tracking-widest text-amber-200">Mundo 1 · Jardín de la creación</p><p className="text-sm font-bold">Reúne las luces del valle</p><div className="mt-2 h-2 w-48 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-amber-300" style={{width:(collected.length/4*100)+"%"}}/></div><p className="text-xs text-white/70">{collected.length}/4 encontradas</p></div><div className="absolute right-4 top-4 rounded-xl bg-[#06232dcc] p-3 text-xs text-white"><b>W A S D</b> mover<br/><b>Espacio</b> saltar (en desarrollo)</div>{near&&<button onClick={interact} className="absolute bottom-20 left-1/2 -translate-x-1/2 rounded-full bg-amber-300 px-5 py-3 text-sm font-black text-[#25331e]">Hablar con el guardián</button>}{message&&<div role="status" className="absolute bottom-4 left-4 right-4 rounded-2xl border border-amber-200/40 bg-[#082b2bef] p-3 text-sm text-amber-50">{message}<button onClick={()=>setMessage("")} className="ml-3 underline">Cerrar</button></div>}</div><div className="border-t border-white/10 bg-[#061e29] px-4 py-3 text-xs text-white/70">Personaje oficial Vida Kids · progreso de luces guardado en este dispositivo</div></section>;
+
+function Avatar({keys,pad,jump,onNear,player}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;jump:React.MutableRefObject<JumpState>;onNear:(v:boolean)=>void;player:React.RefObject<PlayerNode | null>}) {
+  const root=player;
+  const body=useRef<THREE.Group|null>(null);
+  const leftArm=useRef<THREE.Group|null>(null);
+  const rightArm=useRef<THREE.Group|null>(null);
+  const leftLeg=useRef<THREE.Group|null>(null);
+  const rightLeg=useRef<THREE.Group|null>(null);
+  const {camera}=useThree();
+  const near=useRef(false);
+
+  useFrame((state,dt)=>{
+    if(!root.current)return;
+    const k=keys.current;
+    const z=(k.has("w")||k.has("arrowup")?1:0)-(k.has("s")||k.has("arrowdown")?1:0)+pad.current[1];
+    const x=(k.has("d")||k.has("arrowright")?1:0)-(k.has("a")||k.has("arrowleft")?1:0)+pad.current[0];
+    const direction=new THREE.Vector2(x,z);
+    const moving=direction.lengthSq()>.01;
+    if(moving){
+      direction.normalize();
+      root.current.position.x=THREE.MathUtils.clamp(root.current.position.x+direction.x*dt*5,-16,16);
+      root.current.position.z=THREE.MathUtils.clamp(root.current.position.z+direction.y*dt*5,-16,16);
+      root.current.rotation.y=Math.atan2(direction.x,direction.y);
+    }
+    if(k.has(" ") || jump.current.requested){
+      if(jump.current.grounded){jump.current.velocity=7;jump.current.grounded=false;}
+      jump.current.requested=false;
+    }
+    if(!jump.current.grounded){
+      jump.current.velocity-=18*dt;
+      root.current.position.y=Math.max(0,root.current.position.y+jump.current.velocity*dt);
+      if(root.current.position.y===0){jump.current.velocity=0;jump.current.grounded=true;}
+    }
+    const swing=moving&&jump.current.grounded?Math.sin(state.clock.elapsedTime*11)*.62:0;
+    if(body.current)body.current.position.y=jump.current.grounded&&moving?Math.abs(swing)*.08:0;
+    if(leftArm.current)leftArm.current.rotation.x=swing;
+    if(rightArm.current)rightArm.current.rotation.x=-swing;
+    if(leftLeg.current)leftLeg.current.rotation.x=-swing;
+    if(rightLeg.current)rightLeg.current.rotation.x=swing;
+    camera.position.lerp(new THREE.Vector3(root.current.position.x,6.5+root.current.position.y,root.current.position.z+10),1-Math.pow(.001,dt));
+    camera.lookAt(root.current.position.x,1.1+root.current.position.y,root.current.position.z-1);
+    const isNear=Math.hypot(root.current.position.x,root.current.position.z-1)<3.5;
+    if(isNear!==near.current){near.current=isNear;onNear(isNear);}
+  });
+
+  return <group ref={(node:PlayerNode|null)=>{root.current=node;}} position={[0,0,9]}>
+    <group ref={body}>
+      <mesh position={[0,1.03,0]} castShadow><capsuleGeometry args={[.32,.65,4,10]}/><meshStandardMaterial color="#8d6bd8" roughness={.72}/></mesh>
+      <mesh position={[0,1.78,0]} castShadow><sphereGeometry args={[.39,20,16]}/><meshStandardMaterial color="#c98e68" roughness={.85}/></mesh>
+      <mesh position={[0,2.02,-.035]} castShadow><sphereGeometry args={[.39,16,12]}/><meshStandardMaterial color="#4a3027" roughness={1}/></mesh>
+      <mesh position={[0,1.83,.345]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#20202a"/></mesh>
+      <mesh position={[.15,1.83,.315]}><sphereGeometry args={[.045,8,8]}/><meshBasicMaterial color="#20202a"/></mesh>
+      <mesh position={[0,.72,.02]}><boxGeometry args={[.43,.12,.37]}/><meshStandardMaterial color="#f0c86b"/></mesh>
+      <group ref={leftArm} position={[-.39,1.31,0]}><mesh position={[0,-.23,0]} castShadow><capsuleGeometry args={[.115,.4,4,8]}/><meshStandardMaterial color="#c98e68"/></mesh><mesh position={[0,-.49,.015]}><sphereGeometry args={[.12,10,8]}/><meshStandardMaterial color="#c98e68"/></mesh></group>
+      <group ref={rightArm} position={[.39,1.31,0]}><mesh position={[0,-.23,0]} castShadow><capsuleGeometry args={[.115,.4,4,8]}/><meshStandardMaterial color="#c98e68"/></mesh><mesh position={[0,-.49,.015]}><sphereGeometry args={[.12,10,8]}/><meshStandardMaterial color="#c98e68"/></mesh></group>
+      <group ref={leftLeg} position={[-.18,.48,0]}><mesh position={[0,-.2,0]} castShadow><capsuleGeometry args={[.14,.36,4,8]}/><meshStandardMaterial color="#315c86"/></mesh><mesh position={[0,-.44,.1]}><boxGeometry args={[.28,.15,.42]}/><meshStandardMaterial color="#f2d9a1"/></mesh></group>
+      <group ref={rightLeg} position={[.18,.48,0]}><mesh position={[0,-.2,0]} castShadow><capsuleGeometry args={[.14,.36,4,8]}/><meshStandardMaterial color="#315c86"/></mesh><mesh position={[0,-.44,.1]}><boxGeometry args={[.28,.15,.42]}/><meshStandardMaterial color="#f2d9a1"/></mesh></group>
+    </group>
+  </group>;
+}
+
+function Scene({keys,pad,jump,collected,collect,onNear}:{keys:React.MutableRefObject<Set<string>>;pad:React.MutableRefObject<[number,number]>;jump:React.MutableRefObject<JumpState>;collected:number[];collect:(n:number)=>void;onNear:(v:boolean)=>void}) {
+  const player=useRef<PlayerNode|null>(null);
+  const orb=useRef<Array<OrbNode|null>>([]);
+  useFrame(()=>{
+    const p=player.current?.position;if(!p)return;
+    lights.forEach(([x,z],i)=>{if(!collected.includes(i)&&Math.hypot(p.x-x,p.z-z)<1.4)collect(i);if(orb.current[i])orb.current[i]!.rotation.y+=.02;});
+  });
+  return <>
+    <color attach="background" args={["#9ad8e8"]}/><fog attach="fog" args={["#b6e4d7",24,58]}/><Sky sunPosition={[70,35,15]}/>
+    <ambientLight intensity={1.2}/><directionalLight position={[12,20,8]} intensity={2} castShadow/>
+    <mesh rotation={[-Math.PI/2,0,0]} receiveShadow><planeGeometry args={[100,100]}/><meshStandardMaterial color="#79b96e"/></mesh>
+    <mesh position={[0,.04,-2]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[7,42]}/><meshStandardMaterial color="#d8c28e"/></mesh>
+    <mesh position={[10,.08,-1]} rotation={[-Math.PI/2,0,0]}><planeGeometry args={[5,42]}/><meshStandardMaterial color="#4caec1" roughness={.2}/></mesh>
+    {Array.from({length:18},(_,i)=><Tree key={i} p={[-15+(i%6)*5.8,0,-13+Math.floor(i/6)*12]} scale={.8+(i%3)*.15}/>)}
+    <House p={[-10,0,-8]} color="#e8c68d"/><House p={[4,0,-13]} color="#d7a66f"/><House p={[-12,0,10]} color="#e5d4a8"/>
+    <group position={[0,0,1]}><mesh position={[0,1.2,0]}><cylinderGeometry args={[.2,.3,2.4,10]}/><meshStandardMaterial color="#80603b"/></mesh><mesh position={[0,2.8,0]}><sphereGeometry args={[.95,16,12]}/><meshStandardMaterial color="#3b9654"/></mesh><mesh position={[0,3.2,0]}><sphereGeometry args={[.4,12,10]}/><meshStandardMaterial color="#f4d36e" emissive="#b47a16"/></mesh></group>
+    {lights.map(([x,z],i)=>!collected.includes(i)&&<Float key={i} speed={1.8}><mesh ref={(e:OrbNode|null)=>{orb.current[i]=e;}} position={[x,.8,z]}><icosahedronGeometry args={[.42,1]}/><meshStandardMaterial color="#fff0a1" emissive="#ffc94f" emissiveIntensity={1.4}/></mesh></Float>)}
+    <Sparkles count={80} scale={[32,7,32]} color="#fff1b0"/>
+    <Avatar keys={keys} pad={pad} jump={jump} onNear={onNear} player={player}/>
+  </>;
+}
+
+export function CreationWorld() {
+  const keys=useRef(new Set<string>());
+  const pad=useRef<[number,number]>([0,0]);
+  const jump=useRef<JumpState>({requested:false,velocity:0,grounded:true});
+  const [collected,setCollected]=useState<number[]>([]);
+  const [near,setNear]=useState(false);
+  const [message,setMessage]=useState("");
+  const [started,setStarted]=useState(false);
+  useEffect(()=>{
+    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed))setCollected(parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<4));}}catch{}
+    const down=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();keys.current.add(key);if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();};
+    const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
+    window.addEventListener("keydown",down);window.addEventListener("keyup",up);
+    return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};
+  },[]);
+  const collect=(i:number)=>setCollected(old=>{
+    if(old.includes(i))return old;
+    const next=[...old,i];
+    try{localStorage.setItem("av-creation-lights",JSON.stringify(next));}catch{}
+    setMessage("¡Encontraste una luz de la creación!");
+    return next;
+  });
+  const interact=()=>{
+    if(!started){setStarted(true);setMessage("Guardián: ¡Bienvenido al jardín! Reúne las cuatro luces doradas que se dispersaron por el valle.");}
+    else setMessage(collected.length===4?"¡Misión completada! Has reunido las cuatro luces. Cuida la creación y trata con bondad a todos.":`Guardián: explora el valle. Llevas ${collected.length} de 4 luces.`);
+  };
+  const setPad=(x:number,z:number)=>{pad.current=[x,z];};
+  return <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#082632] shadow-2xl">
+    <div className="relative h-[min(72vh,680px)] min-h-[470px]">
+      <Canvas shadows camera={{position:[0,7,19],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><Scene keys={keys} pad={pad} jump={jump} collected={collected} collect={collect} onNear={setNear}/></Suspense></Canvas>
+      <div className="pointer-events-none absolute left-4 top-4 rounded-2xl border border-white/15 bg-[#06232dcc] p-3 text-white">
+        <p className="text-[10px] font-black uppercase tracking-widest text-amber-200">Mundo 1 · Jardín de la creación</p><p className="text-sm font-bold">Reúne las luces del valle</p>
+        <div className="mt-2 h-2 w-48 overflow-hidden rounded-full bg-white/15"><div className="h-full bg-amber-300" style={{width:(collected.length/4*100)+"%"}}/></div>
+        <p className="text-xs text-white/70">{collected.length}/4 encontradas</p>
+      </div>
+      <div className="absolute right-4 top-4 rounded-xl bg-[#06232dcc] p-3 text-xs text-white"><b>W A S D</b> mover<br/><b>Espacio</b> saltar</div>
+      {near&&<button onClick={interact} className="absolute bottom-24 left-1/2 -translate-x-1/2 rounded-full bg-amber-300 px-5 py-3 text-sm font-black text-[#25331e]">Hablar con el guardián</button>}
+      <div className="absolute bottom-4 left-4 flex items-end gap-3 sm:hidden">
+        <div className="grid grid-cols-3 gap-1">
+          <span/><button aria-label="Mover hacia arriba" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(0,1)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>↑</button><span/>
+          <button aria-label="Mover a la izquierda" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(-1,0)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>←</button>
+          <button aria-label="Mover hacia abajo" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(0,-1)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>↓</button>
+          <button aria-label="Mover a la derecha" className="h-11 w-11 rounded-lg bg-white/20 text-white" onPointerDown={()=>setPad(1,0)} onPointerUp={()=>setPad(0,0)} onPointerLeave={()=>setPad(0,0)}>→</button>
+        </div>
+        <button aria-label="Saltar" className="mb-1 h-14 rounded-full bg-amber-300 px-4 text-sm font-black text-[#25331e]" onPointerDown={()=>{jump.current.requested=true;}}>Saltar</button>
+      </div>
+      {message&&<div role="status" className="absolute bottom-4 left-4 right-4 rounded-2xl border border-amber-200/40 bg-[#082b2bef] p-3 text-sm text-amber-50 sm:bottom-4">{message}<button onClick={()=>setMessage("")} className="ml-3 underline">Cerrar</button></div>}
+    </div>
+    <div className="border-t border-white/10 bg-[#061e29] px-4 py-3 text-xs text-white/70">Avatar 3D generado con geometría del motor · controles de teclado y táctiles · progreso local de las luces</div>
+  </section>;
 }
