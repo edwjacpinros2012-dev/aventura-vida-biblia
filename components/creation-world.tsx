@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Sky, Sparkles } from "@react-three/drei";
 import { Suspense, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { VictoryPanel, useGameCompletion } from "@/components/games/game-shell";
 
 const lights=[[-6,-5],[7,-8],[3,8],[-9,6]] as const;
 type PlayerNode = { position: { x:number; y:number; z:number }; rotation: { x:number; y:number; z:number } };
@@ -109,6 +110,8 @@ function Scene({keys,pad,jump,collected,collect,onNear}:{keys:React.MutableRefOb
 }
 
 export function CreationWorld() {
+  const { result, finish, resetCompletion } = useGameCompletion("creation-world");
+  const completedRef=useRef(false);
   const keys=useRef(new Set<string>());
   const pad=useRef<[number,number]>([0,0]);
   const jump=useRef<JumpState>({requested:false,velocity:0,grounded:true});
@@ -118,12 +121,17 @@ export function CreationWorld() {
   const [message,setMessage]=useState("");
   const [started,setStarted]=useState(false);
   useEffect(()=>{
-    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){const valid=parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<4);collectedRef.current=valid;setCollected(valid);}}}catch{}
+    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){const valid=[...new Set(parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<lights.length))];collectedRef.current=valid;completedRef.current=valid.length===lights.length;setCollected(valid);}}}catch{}
     const down=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();keys.current.add(key);if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();};
     const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
     window.addEventListener("keydown",down);window.addEventListener("keyup",up);
     return()=>{window.removeEventListener("keydown",down);window.removeEventListener("keyup",up);};
   },[]);
+  useEffect(()=>{
+    if(collected.length!==lights.length||completedRef.current)return;
+    completedRef.current=true;
+    finish({points:400,xp:120});
+  },[collected.length,finish]);
   const collect=(i:number)=>{
     if(collectedRef.current.includes(i))return;
     const next=[...collectedRef.current,i];
@@ -133,7 +141,7 @@ export function CreationWorld() {
     setMessage("¡Encontraste una luz de la creación!");
   };
   const resetMission=()=>{
-    collectedRef.current=[];setCollected([]);
+    completedRef.current=false;resetCompletion();collectedRef.current=[];setCollected([]);
     try{localStorage.removeItem("av-creation-lights");}catch{}
     setMessage("La misión está lista para comenzar de nuevo. ¡Busca las cuatro luces!");
   };
@@ -142,6 +150,7 @@ export function CreationWorld() {
     else setMessage(collected.length===4?"¡Misión completada! Has reunido las cuatro luces. Cuida la creación y trata con bondad a todos.":`Guardián: explora el valle. Llevas ${collected.length} de 4 luces.`);
   };
   const setPad=(x:number,z:number)=>{pad.current=[x,z];};
+  if(result)return <VictoryPanel title="¡Jardín de la creación completado!" description="Reuniste las cuatro luces y exploraste el valle. ¡Gracias por cuidar la creación!" result={result} points={400} xp={120} onPlayAgain={resetMission} actionLabel="Volver a explorar"/>;
   return <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#082632] shadow-2xl">
     <div className="relative h-[min(72vh,680px)] min-h-[470px]">
       <Canvas shadows camera={{position:[0,7,19],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><Scene keys={keys} pad={pad} jump={jump} collected={collected} collect={collect} onNear={setNear}/></Suspense></Canvas>
