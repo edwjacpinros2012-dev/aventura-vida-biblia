@@ -21,11 +21,13 @@ function ImmediateControl({ direction, onMove }: { direction: MazeDirection; onM
     type="button"
     aria-label={`Mover ${directionLabels[direction]}`}
     onPointerDown={(event) => { event.preventDefault(); pointerHandled.current = true; onMove(direction); }}
+    onPointerCancel={() => { pointerHandled.current = false; }}
+    onLostPointerCapture={() => { pointerHandled.current = false; }}
     onClick={() => {
       if (pointerHandled.current) { pointerHandled.current = false; return; }
       onMove(direction);
     }}
-    className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-2xl font-black text-ink shadow-card transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet/25"
+    className="grid h-14 w-14 touch-none select-none place-items-center rounded-2xl bg-white text-2xl font-black text-ink shadow-card transition active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet/25"
   >{directionIcons[direction]}</button>;
 }
 
