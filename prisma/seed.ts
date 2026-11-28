@@ -32,6 +32,8 @@ const gameData = [
   { id: "game-verse", slug: "aprende-el-versiculo", name: "Aprende el Versículo", shortDescription: "Estudia un versículo y supera retos para recordarlo.", categoryId: "cat-verses", suggestedAgeMin: 6, suggestedAgeMax: 13, difficulty: Difficulty.EXPLORER, maxPoints: 350, xpReward: 120, moduleKey: "verse", featured: false },
   { id: "game-puzzle", slug: "rompecabezas-biblico", name: "Rompecabezas Bíblico", shortDescription: "Ordena piezas de una ilustración original.", categoryId: "cat-puzzles", suggestedAgeMin: 6, suggestedAgeMax: 13, difficulty: Difficulty.ADVENTURER, maxPoints: 500, xpReward: 140, moduleKey: "puzzle", featured: false },
   { id: "game-vowels", slug: "vocales-de-luz", name: "Vocales de luz", shortDescription: "Escucha, repite y descubre A, E, I, O, U.", categoryId: "cat-words", suggestedAgeMin: 2, suggestedAgeMax: 5, difficulty: Difficulty.INITIAL, maxPoints: 150, xpReward: 60, moduleKey: "vowels", featured: true },
+  { id: "game-creation-world", slug: "mundo-de-la-creacion", name: "Mundo de la Creación 3D", shortDescription: "Explora el jardín y reúne las cuatro luces.", categoryId: "cat-adventures", suggestedAgeMin: 6, suggestedAgeMax: 13, difficulty: Difficulty.INITIAL, maxPoints: 400, xpReward: 120, moduleKey: "creation-world", featured: true },
+  { id: "game-block-fall-endless", slug: "bloques-sin-fin", name: "Bloques sin fin", shortDescription: "Ordena piezas que caen y supera tu propio récord.", categoryId: "cat-arcade", suggestedAgeMin: 6, suggestedAgeMax: 13, difficulty: Difficulty.EXPLORER, maxPoints: 5000, xpReward: 180, moduleKey: "block-fall-endless", featured: false },
 ];
 
 const storeData = [
