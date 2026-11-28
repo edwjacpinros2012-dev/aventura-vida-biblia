@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { Game, BiblicalGameKey } from "@/types/content";
 import { BibleMazeGame } from "@/components/games/bible-maze-game";
 import { ColoringGame } from "@/components/games/coloring-game";
@@ -35,7 +36,7 @@ const gameComponents = {
   "little-big-heroes": () => <LittleBigHeroesGame />,
   "creation-world": () => <CreationWorld />,
   "block-fall-endless": () => <BlockFallEndlessGame />,
-} satisfies Record<BiblicalGameKey, (game: Game) => React.ReactNode>;
+} satisfies Record<BiblicalGameKey, (game: Game) => ReactNode>;
 
 function UnavailableGame({ gameKey }: { gameKey: string }) {
   return (
