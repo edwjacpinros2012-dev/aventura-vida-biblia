@@ -8,10 +8,13 @@ const playable = games.filter((game) => game.isPlayable);
 assert.equal(playable.length, 17, "El catálogo debe conservar los 17 juegos jugables.");
 
 const playerSource = readFileSync("components/games/game-player.tsx", "utf8");
+const seedSource = readFileSync("prisma/seed.ts", "utf8");
 for (const game of playable) {
   assert.ok(game.gameKey, `Falta gameKey en ${game.slug}`);
   assert.ok(internalGameRegistry[game.gameKey], `Falta registro interno para ${game.gameKey}`);
   assert.ok(playerSource.includes(game.gameKey), `GamePlayer no contiene el adaptador ${game.gameKey}`);
+  assert.ok(seedSource.includes(`slug: "${game.slug}"`), `Falta el juego ${game.slug} en el seed de Prisma`);
+  assert.ok(seedSource.includes(`moduleKey: "${game.gameKey}"`), `Falta el módulo ${game.gameKey} en el seed de Prisma`);
 }
 
 for (const [boardIndex, board] of WORD_SEARCH_BOARDS.entries()) {
