@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { VictoryPanel, useGameCompletion } from "@/components/games/game-shell";
 import { VowelsGame } from "@/components/games/vowels-game";
 
@@ -24,6 +24,7 @@ function say(letter: LetterCard) {
 }
 
 function AlphabetTrail({ onBack }: { onBack: () => void }) {
+  useEffect(() => () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }, []);
   const { result, finish, resetCompletion } = useGameCompletion("vowel-light");
   const [session, setSession] = useState(1); const [round, setRound] = useState(0); const [choice, setChoice] = useState<string | null>(null); const [stars, setStars] = useState(0);
   const trail = useMemo(() => shuffled(alphabet, session).slice(0, 10), [session]);
