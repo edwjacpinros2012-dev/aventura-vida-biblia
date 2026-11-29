@@ -140,12 +140,13 @@ export function CreationWorld() {
   const pad=useRef<[number,number]>([0,0]);
   const jump=useRef<JumpState>({requested:false,velocity:0,grounded:true});
   const [collected,setCollected]=useState<number[]>([]);
+  const [restoredComplete,setRestoredComplete]=useState(false);
   const collectedRef=useRef<number[]>([]);
   const [near,setNear]=useState(false);
   const [message,setMessage]=useState("");
   const [started,setStarted]=useState(false);
   useEffect(()=>{
-    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){const valid=[...new Set(parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<lights.length))];collectedRef.current=valid;completedRef.current=valid.length===lights.length;setCollected(valid);}}}catch{}
+    try{const saved=localStorage.getItem("av-creation-lights");if(saved){const parsed=JSON.parse(saved);if(Array.isArray(parsed)){const valid=[...new Set(parsed.filter((n)=>Number.isInteger(n)&&n>=0&&n<lights.length))];collectedRef.current=valid;completedRef.current=valid.length===lights.length;setRestoredComplete(valid.length===lights.length);setCollected(valid);}}}catch{}
     const down=(e:KeyboardEvent)=>{const key=e.key.toLowerCase();keys.current.add(key);if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))e.preventDefault();};
     const up=(e:KeyboardEvent)=>keys.current.delete(e.key.toLowerCase());
     const clearInput=()=>{keys.current.clear();pad.current=[0,0];jump.current.requested=false;};
@@ -168,7 +169,7 @@ export function CreationWorld() {
     setMessage("¡Encontraste una luz de la creación!");
   };
   const resetMission=()=>{
-    completedRef.current=false;resetCompletion();collectedRef.current=[];setCollected([]);
+    completedRef.current=false;setRestoredComplete(false);resetCompletion();collectedRef.current=[];setCollected([]);
     try{localStorage.removeItem("av-creation-lights");}catch{}
     setMessage("La misión está lista para comenzar de nuevo. ¡Busca las cuatro luces!");
   };
@@ -178,6 +179,7 @@ export function CreationWorld() {
   };
   const setPad=(x:number,z:number)=>{pad.current=[x,z];};
   if(result)return <VictoryPanel title="¡Jardín de la creación completado!" description="Reuniste las cuatro luces y exploraste el valle. ¡Gracias por cuidar la creación!" result={result} points={400} xp={120} onPlayAgain={resetMission} actionLabel="Volver a explorar"/>;
+  if(restoredComplete)return <section role="status" className="mx-auto mt-6 max-w-2xl rounded-3xl border border-emerald-200/20 bg-[#082632] p-8 text-center text-white shadow-2xl"><span className="text-5xl" aria-hidden="true">🌟</span><h2 className="mt-4 text-2xl font-black">Ya reuniste las cuatro luces</h2><p className="mt-2 text-sm leading-6 text-white/75">Tu misión anterior quedó guardada en este dispositivo. Puedes comenzar una nueva exploración cuando quieras.</p><button type="button" onClick={resetMission} className="mt-6 rounded-xl bg-amber-300 px-5 py-3 text-sm font-black text-[#25331e]">Comenzar nueva exploración</button></section>;
   return <section className="overflow-hidden rounded-3xl border border-white/10 bg-[#082632] shadow-2xl">
     <div className="av-landscape-stage relative h-[min(72vh,680px)] min-h-[470px]"><div className="av-rotate-hint pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2 items-center gap-2 rounded-full border border-white/50 bg-slate-950/80 px-3 py-2 text-center text-[11px] font-black text-white shadow-lg">↔ Gira el dispositivo para explorar el mundo 3D con más espacio</div>
       <Canvas shadows camera={{position:[0,7,19],fov:48}} dpr={[1,1.5]}><Suspense fallback={null}><Scene keys={keys} pad={pad} jump={jump} collected={collected} collect={collect} onNear={setNear}/></Suspense></Canvas>
