@@ -47,6 +47,8 @@ assert.ok(abcSource.includes("speechSynthesis.cancel"), "ABC debe cancelar audio
 assert.match(mazeSource, /onPointerCancel/, "El laberinto debe limpiar gestos táctiles cancelados");
 assert.match(mazeSource, /touch-none/, "Los controles del laberinto deben impedir el scroll accidental");
 assert.match(worldSource, /Math\.min\(dt,0\.05\)/, "El delta 3D debe limitarse tras una suspensión de pestaña");
+assert.match(worldSource, /restoredComplete/, "El mundo 3D debe restaurar visualmente una misión ya completada");
+assert.match(worldSource, /if\(restoredComplete\)return/, "La restauración de una misión completa no debe volver a conceder una recompensa");
 assert.match(worldSource, /window\.addEventListener\("blur",clearInput\)/, "El avatar debe liberar teclas al perder el foco");
 assert.match(worldSource, /lg:hidden/, "Los controles táctiles deben estar visibles en tabletas");
 assert.match(offlineStorageSource, /transaction\.oncomplete = \(\) => \{ db\.close\(\); resolve\(result\); \}/, "IndexedDB solo debe confirmar escrituras tras el commit de la transacción");
