@@ -11,6 +11,8 @@ export type InternalGameManifest = {
 };
 
 export const internalGameRegistry: Record<string, InternalGameManifest> = {
+  "creation-world": { key: "creation-world", version: "1.0.0", supportedEvents: ["objective", "progress", "finish"], trusted: true },
+  "little-big-heroes": { key: "little-big-heroes", version: "1.0.0", supportedEvents: ["score", "objective", "progress", "finish"], trusted: true },
   "word-search": { key: "word-search", version: "1.0.0", supportedEvents: ["score", "progress", "finish"], trusted: true },
   coloring: { key: "coloring", version: "1.0.0", supportedEvents: ["progress", "finish"], trusted: true },
   quiz: { key: "quiz", version: "1.0.0", supportedEvents: ["score", "objective", "progress", "finish"], trusted: true },
@@ -25,4 +27,5 @@ export const internalGameRegistry: Record<string, InternalGameManifest> = {
   "star-map": { key: "star-map", version: "1.0.0", supportedEvents: ["score", "objective", "progress", "finish"], trusted: true },
   "bible-maze": { key: "bible-maze", version: "1.0.0", supportedEvents: ["score", "objective", "progress", "finish"], trusted: true },
   vowels: { key: "vowels", version: "1.0.0", supportedEvents: ["score", "progress", "finish"], trusted: true },
+  "block-fall-endless": { key: "block-fall-endless", version: "1.0.0", supportedEvents: ["score", "progress", "finish"], trusted: true },
 };
